@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f2ed" />
+    <meta
+      name="description"
+      content="DAC100 3기 선배길잡이를 위한 멘티 인증글·페이스체크·피드백 관리 대시보드"
+    />
+    <title>Oscar Mentor Desk · DAC100 3기</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+
+    <div
+      class="app-shell"
+      data-program-start="2026-08-10"
+      data-challenge-start="2026-08-13"
+      data-program-end="2026-11-26"
+    >
+      <aside class="sidebar" id="sidebar" aria-label="주요 메뉴">
+        <div class="brand-block">
+          <a class="brand" href="#dashboard" data-view-link="dashboard" aria-label="대시보드 홈">
+            <span class="brand-mark" aria-hidden="true">O</span>
+            <span>
+              <strong>OSCAR</strong>
+              <small>MENTOR DESK</small>
+            </span>
+          </a>
+          <button class="sidebar-close" id="sidebar-close" type="button" aria-label="메뉴 닫기">×</button>
+        </div>
+
+        <div class="cohort-label">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>DAC100 · 3기 운영</span>
+        </div>
+
+        <nav class="sidebar-nav">
+          <p class="nav-label">WORKSPACE</p>
+          <a class="nav-item is-active" href="#dashboard" data-view-link="dashboard">
+            <span class="nav-symbol" aria-hidden="true">01</span>
+            <span>오늘의 대시보드</span>
+          </a>
+          <a class="nav-item" href="#certifications" data-view-link="certifications">
+            <span class="nav-symbol" aria-hidden="true">02</span>
+            <span>인증글 관리</span>
+            <span class="nav-count" id="nav-pending-count">0</span>
+          </a>
+          <a class="nav-item" href="#mentees" data-view-link="mentees">
+            <span class="nav-symbol" aria-hidden="true">03</span>
+            <span>멘티 프로필</span>
+          </a>
+          <a class="nav-item" href="#feedback" data-view-link="feedback">
+            <span class="nav-symbol" aria-hidden="true">04</span>
+            <span>피드백 작성실</span>
+          </a>
+          <a class="nav-item" href="#schedule" data-view-link="schedule">
+            <span class="nav-symbol" aria-hidden="true">05</span>
+            <span>100일 일정표</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-rule-card">
+          <p class="eyebrow">PACE CHECK RULE</p>
+          <strong>프로젝트마다 3번</strong>
+          <div class="rule-dots" aria-label="전반부, 7일차, 후반부">
+            <span>전</span><span>7</span><span>후</span>
+          </div>
+          <p>1~6일차 1회 · 7일차 필수 · 8~14일차 1회</p>
+        </div>
+
+        <div class="sidebar-actions">
+          <button class="text-button" id="export-data" type="button">데이터 백업</button>
+          <label class="text-button file-button" for="import-data">백업 불러오기</label>
+          <input id="import-data" type="file" accept="application/json" hidden />
+        </div>
+
+        <p class="local-note">이 대시보드의 기록은 현재 브라우저에 안전하게 저장됩니다.</p>
+      </aside>
+
+      <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+
+      <div class="app-content">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="menu-button" id="menu-button" type="button" aria-label="메뉴 열기">MENU</button>
+            <div>
+              <p class="today-label" id="today-label">2026년 8월 9일 일요일</p>
+              <p class="today-subtitle" id="today-subtitle">챌린지를 준비하고 있어요.</p>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <label class="global-search">
+              <span class="sr-only">멘티와 인증글 검색</span>
+              <input id="global-search" type="search" placeholder="닉네임 또는 인증글 검색" />
+              <kbd>⌘ K</kbd>
+            </label>
+            <button class="button button-secondary" type="button" data-open-dialog="mentee-dialog">멘티 등록</button>
+            <button class="button button-primary" type="button" data-open-dialog="certification-dialog">+ 인증글 추가</button>
+          </div>
+        </header>
+
+        <main id="main-content">
+          <section class="view is-active" id="dashboard" data-view="dashboard" aria-labelledby="dashboard-title">
+            <div class="dashboard-hero">
+              <div class="hero-copy">
+                <p class="eyebrow">DAILY MENTORING CONSOLE</p>
+                <h1 id="dashboard-title">오늘의 피드백이<br />100일의 성장을 만듭니다.</h1>
+                <p class="hero-description">
+                  인증글을 놓치지 않고, 멘티의 현재 수준과 지난 수정 과정을 연결해<br class="desktop-only" />
+                  더 구체적이고 실행 가능한 피드백을 남겨보세요.
+                </p>
+                <div class="hero-actions">
+                  <button class="button button-dark" type="button" data-open-dialog="certification-dialog">오늘 인증글 등록</button>
+                  <a class="inline-link" href="#feedback" data-view-link="feedback">피드백 작성하기 <span>↗</span></a>
+                </div>
+              </div>
+
+              <div class="hero-status" aria-label="오늘의 챌린지 상태">
+                <div class="status-topline">
+                  <span class="live-pill"><span></span> LIVE STATUS</span>
+                  <span id="hero-day-count">D-1</span>
+                </div>
+                <div class="project-number" id="hero-project-number">OT</div>
+                <div class="project-summary">
+                  <div>
+                    <span>CURRENT PHASE</span>
+                    <strong id="hero-phase-title">멘티 OT 준비</strong>
+                  </div>
+                  <div>
+                    <span>NEXT MILESTONE</span>
+                    <strong id="hero-next-milestone">8월 10일 OT 시작</strong>
+                  </div>
+                </div>
+                <div class="progress-block">
+                  <div class="progress-label">
+                    <span>100일 진행률</span>
+                    <strong id="program-progress-text">0%</strong>
+                  </div>
+                  <div class="progress-track" aria-hidden="true">
+                    <span id="program-progress-bar" style="width: 0%"></span>
+                  </div>
+                  <div class="progress-dates"><span>08.10</span><span>11.26</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="metric-grid" aria-label="오늘의 운영 현황">
+              <article class="metric-card metric-accent">
+                <div class="metric-head"><span>배정 멘티</span><span class="metric-index">01</span></div>
+                <strong><span id="metric-mentee-count">0</span><small>/ 12명</small></strong>
+                <p>현재 프로젝트 담당 인원</p>
+              </article>
+              <article class="metric-card">
+                <div class="metric-head"><span>미피드백 인증글</span><span class="metric-index">02</span></div>
+                <strong><span id="metric-pending-count">0</span><small>건</small></strong>
+                <p id="pending-metric-note">새 인증글을 기다리고 있어요</p>
+              </article>
+              <article class="metric-card">
+                <div class="metric-head"><span>오늘 완료</span><span class="metric-index">03</span></div>
+                <strong><span id="metric-today-count">0</span><small>건</small></strong>
+                <p>오늘 저장한 피드백</p>
+              </article>
+              <article class="metric-card">
+                <div class="metric-head"><span>페이스체크 충족률</span><span class="metric-index">04</span></div>
+                <strong><span id="metric-pace-rate">0</span><small>%</small></strong>
+                <p>전반부 · 7일차 · 후반부 기준</p>
+              </article>
+            </div>
+
+            <div class="dashboard-columns">
+              <section class="panel queue-panel" aria-labelledby="queue-title">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">TODAY'S QUEUE</p>
+                    <h2 id="queue-title">먼저 확인할 인증글</h2>
+                  </div>
+                  <a href="#certifications" data-view-link="certifications">전체 보기</a>
+                </div>
+                <div class="queue-list" id="dashboard-queue">
+                  <div class="empty-state compact-empty">
+                    <span class="empty-number">00</span>
+                    <div><strong>대기 중인 인증글이 없습니다.</strong><p>새 인증글을 등록하면 우선순위대로 표시됩니다.</p></div>
+                  </div>
+                </div>
+              </section>
+
+              <aside class="panel routine-panel" aria-labelledby="routine-title">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow">15 MIN ROUTINE</p>
+                    <h2 id="routine-title">매일의 멘토 루틴</h2>
+                  </div>
+                </div>
+                <ol class="routine-list">
+                  <li><span>01</span><div><strong>맥락 먼저 확인</strong><p>자기소개와 직전 피드백, 오늘 작업 단계를 연결합니다.</p></div></li>
+                  <li><span>02</span><div><strong>잘된 점을 구체적으로</strong><p>결과보다 의도와 시도에서 유지할 강점을 찾습니다.</p></div></li>
+                  <li><span>03</span><div><strong>우선순위는 한두 가지</strong><p>정보 위계·정렬·가독성 중 효과가 큰 수정부터 안내합니다.</p></div></li>
+                  <li><span>04</span><div><strong>다음 행동으로 마무리</strong><p>멘티가 바로 실행할 수 있는 수정 순서를 남깁니다.</p></div></li>
+                </ol>
+              </aside>
+            </div>
+
+            <section class="panel pace-panel" aria-labelledby="pace-title">
+              <div class="panel-heading pace-heading">
+                <div>
+                  <p class="eyebrow">PACE CHECK BOARD</p>
+                  <h2 id="pace-title">프로젝트별 페이스체크</h2>
+                </div>
+                <label class="field compact-field">
+                  <span class="sr-only">프로젝트 선택</span>
+                  <select id="pace-project-filter">
+                    <option value="1">P1 · 콘텐츠 카드뉴스</option>
+                    <option value="2">P2 · 프로모션 포스터</option>
+                    <option value="3">P3 · 브랜드 로고</option>
+                    <option value="4">P4 · 아트 포스터</option>
+                    <option value="5">P5 · 브로셔 &amp; 배너</option>
+                    <option value="6">P6 · 제품 패키지</option>
+                  </select>
+                </label>
+              </div>
+              <div class="pace-legend" aria-label="페이스체크 상태 안내">
+                <span><i class="legend-dot is-done"></i> 완료</span>
+                <span><i class="legend-dot"></i> 미완료</span>
+                <span><i class="legend-line"></i> 15일차 대표 최종 피드백</span>
+              </div>
+              <div class="pace-table-wrap">
+                <table class="pace-table">
+                  <thead><tr><th>멘티</th><th>1~6일차</th><th>7일차 필수</th><th>8~14일차</th><th>진행 상태</th><th>다음 액션</th></tr></thead>
+                  <tbody id="pace-table-body">
+                    <tr class="empty-table-row"><td colspan="6">멘티를 등록하면 프로젝트별 페이스체크 현황이 표시됩니다.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <section class="view" id="certifications" data-view="certifications" aria-labelledby="certifications-title" hidden>
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">DAILY POSTS</p>
+                <h1 id="certifications-title">인증글 관리</h1>
+                <p>매일 올라온 작업을 모으고, 피드백 대기 여부와 프로젝트 단계를 한눈에 확인하세요.</p>
+              </div>
+              <button class="button button-primary" type="button" data-open-dialog="certification-dialog">+ 인증글 추가</button>
+            </div>
+
+            <div class="toolbar panel">
+              <label class="field search-field"><span>검색</span><input id="cert-search" type="search" placeholder="닉네임, 작업 제목 검색" /></label>
+              <label class="field"><span>프로젝트</span><select id="cert-project-filter"><option value="all">전체 프로젝트</option><option value="1">P1 · 카드뉴스</option><option value="2">P2 · 포스터</option><option value="3">P3 · 로고</option><option value="4">P4 · 아트 포스터</option><option value="5">P5 · 브로셔 &amp; 배너</option><option value="6">P6 · 패키지</option><option value="7">P7 · 포트폴리오</option></select></label>
+              <label class="field"><span>상태</span><select id="cert-status-filter"><option value="all">전체 상태</option><option value="pending">피드백 대기</option><option value="done">피드백 완료</option></select></label>
+              <p class="toolbar-count"><strong id="cert-filter-count">0</strong>개의 인증글</p>
+            </div>
+
+            <div class="data-table-panel panel">
+              <div class="data-table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>등록일</th><th>멘티</th><th>프로젝트·단계</th><th>작업 내용</th><th>상태</th><th>관리</th></tr></thead>
+                  <tbody id="certification-table-body">
+                    <tr class="empty-table-row"><td colspan="6">아직 등록된 인증글이 없습니다. 첫 인증글을 추가해보세요.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="mentees" data-view="mentees" aria-labelledby="mentees-title" hidden>
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">MENTEE DIRECTORY</p>
+                <h1 id="mentees-title">멘티 프로필</h1>
+                <p>자기소개, 경험과 목표를 기록해 같은 작업에도 각자에게 맞는 피드백을 준비합니다.</p>
+              </div>
+              <button class="button button-primary" type="button" data-open-dialog="mentee-dialog">+ 멘티 등록</button>
+            </div>
+
+            <div class="mentee-summary-grid">
+              <article><span>현재 등록</span><strong id="mentee-total-count">0명</strong><small>최대 12명</small></article>
+              <article><span>전공자</span><strong id="mentee-major-count">0명</strong><small>디자인 전공</small></article>
+              <article><span>비전공자</span><strong id="mentee-nonmajor-count">0명</strong><small>설명이 필요한 용어 확인</small></article>
+              <article><span>정보 확인 필요</span><strong id="mentee-unknown-count">0명</strong><small>자기소개 보완 대상</small></article>
+            </div>
+
+            <div class="toolbar panel mentee-toolbar">
+              <label class="field search-field"><span>멘티 검색</span><input id="mentee-search" type="search" placeholder="닉네임, 목표, 사용 도구 검색" /></label>
+              <p>닉네임을 선택하면 상세 자기소개를 확인하고 수정할 수 있습니다.</p>
+            </div>
+
+            <div class="mentee-grid" id="mentee-grid">
+              <button class="empty-card" type="button" data-open-dialog="mentee-dialog">
+                <span>+</span><strong>첫 멘티를 등록해주세요.</strong><p>자기소개를 기반으로 맞춤 피드백을 준비할 수 있어요.</p>
+              </button>
+            </div>
+          </section>
+
+          <section class="view" id="feedback" data-view="feedback" aria-labelledby="feedback-title" hidden>
+            <div class="page-heading feedback-page-heading">
+              <div>
+                <p class="eyebrow">FEEDBACK STUDIO</p>
+                <h1 id="feedback-title">피드백 작성실</h1>
+                <p>관찰 → 우선순위 → 이유 → 다음 행동의 순서로, 멘티가 바로 이해하고 수정할 수 있는 댓글을 완성하세요.</p>
+              </div>
+              <span class="autosave-note">작성 내용 자동 임시 저장</span>
+            </div>
+
+            <div class="feedback-layout">
+              <form class="feedback-form panel" id="feedback-form">
+                <div class="form-section context-section">
+                  <div class="section-number">01</div>
+                  <div class="section-content">
+                    <div class="form-section-heading"><div><h2>피드백 대상 선택</h2><p>등록된 인증글과 멘티의 배경을 연결합니다.</p></div></div>
+                    <label class="field full-field"><span>인증글</span><select id="feedback-cert-select" required><option value="">피드백할 인증글을 선택하세요</option></select></label>
+                    <div class="context-card" id="feedback-context-card">
+                      <div class="context-avatar">?</div>
+                      <div><strong>인증글을 선택해주세요.</strong><p>멘티의 자기소개와 프로젝트 단계가 여기에 표시됩니다.</p></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-section">
+                  <div class="section-number">02</div>
+                  <div class="section-content">
+                    <div class="form-section-heading"><div><h2>관찰과 우선순위</h2><p>추상적인 평가보다 화면에서 실제로 보이는 현상을 적어주세요.</p></div><span class="required-note">필수</span></div>
+                    <label class="field full-field"><span>잘된 점 · 유지할 강점</span><textarea id="feedback-praise" rows="3" required placeholder="예: 제목과 핵심 수치의 크기 차이가 명확해서 첫 화면의 정보 위계가 잘 잡혔어요."></textarea></label>
+                    <label class="field full-field"><span>가장 먼저 수정할 부분</span><textarea id="feedback-priority" rows="3" required placeholder="예: 본문 카드 사이의 간격이 서로 달라 흐름이 끊겨 보여요. 먼저 세로 간격을 하나의 기준으로 통일해보세요."></textarea></label>
+                  </div>
+                </div>
+
+                <div class="form-section">
+                  <div class="section-number">03</div>
+                  <div class="section-content">
+                    <div class="form-section-heading"><div><h2>이유와 다음 행동</h2><p>왜 수정해야 하는지와 실제 수정 순서를 함께 전달합니다.</p></div></div>
+                    <label class="field full-field"><span>수정이 필요한 이유</span><textarea id="feedback-reason" rows="3" required placeholder="이유를 알면 다른 작업에서도 같은 기준을 적용할 수 있습니다."></textarea></label>
+                    <label class="field full-field"><span>바로 실행할 다음 액션</span><textarea id="feedback-action" rows="3" required placeholder="1. 기준 간격을 정하고 2. 전체 카드에 적용한 뒤 3. 축소 화면에서 리듬을 다시 확인해보세요."></textarea></label>
+                    <label class="field full-field"><span>마무리 응원</span><textarea id="feedback-encouragement" rows="2" placeholder="작업 단계와 멘티의 목표에 맞는 짧은 응원을 남겨주세요."></textarea></label>
+                  </div>
+                </div>
+
+                <div class="feedback-form-actions">
+                  <button class="button button-secondary" id="feedback-reset" type="button">작성 내용 비우기</button>
+                  <button class="button button-primary" type="submit">피드백 저장 및 완료</button>
+                </div>
+              </form>
+
+              <aside class="feedback-aside">
+                <section class="panel preview-card" aria-labelledby="preview-title">
+                  <div class="preview-heading"><div><p class="eyebrow">COMMENT PREVIEW</p><h2 id="preview-title">댓글 미리보기</h2></div><button class="mini-button" id="copy-feedback" type="button">복사</button></div>
+                  <div class="comment-preview" id="comment-preview">
+                    <p class="preview-greeting"><strong id="preview-nickname">멘티</strong>님, 오늘 작업 잘 확인했어요!</p>
+                    <section><span>잘된 점</span><p id="preview-praise">구체적으로 잘된 점을 적으면 이곳에 표시됩니다.</p></section>
+                    <section><span>우선 수정할 부분</span><p id="preview-priority">가장 효과가 큰 수정 한두 가지를 안내해주세요.</p></section>
+                    <section><span>이유</span><p id="preview-reason">왜 수정해야 하는지 설명하면 기준을 스스로 익힐 수 있어요.</p></section>
+                    <section><span>다음 액션</span><p id="preview-action">바로 실행할 수 있는 순서를 남겨주세요.</p></section>
+                    <p class="preview-encouragement" id="preview-encouragement">지금의 시도를 다음 단계까지 잘 이어가 봅시다!</p>
+                  </div>
+                </section>
+
+                <section class="panel quality-card" aria-labelledby="quality-title">
+                  <p class="eyebrow">QUALITY CHECK</p>
+                  <h2 id="quality-title">보내기 전 5가지</h2>
+                  <div class="quality-list">
+                    <label><input type="checkbox" class="quality-check" /><span><strong>관찰이 구체적인가요?</strong><small>좋다·아쉽다 대신 실제 요소를 짚었는지 확인</small></span></label>
+                    <label><input type="checkbox" class="quality-check" /><span><strong>우선순위가 분명한가요?</strong><small>한 번에 너무 많은 수정을 요구하지 않기</small></span></label>
+                    <label><input type="checkbox" class="quality-check" /><span><strong>이유를 설명했나요?</strong><small>정보 위계·가독성·일관성과 연결하기</small></span></label>
+                    <label><input type="checkbox" class="quality-check" /><span><strong>실행 방법이 있나요?</strong><small>수치, 순서 또는 비교 기준 제안하기</small></span></label>
+                    <label><input type="checkbox" class="quality-check" /><span><strong>멘티의 수준에 맞나요?</strong><small>자기소개와 이전 수정 과정을 다시 확인</small></span></label>
+                  </div>
+                  <div class="quality-progress"><span id="quality-progress-bar"></span></div>
+                  <p id="quality-progress-text">0 / 5 확인</p>
+                </section>
+
+                <section class="panel feedback-principle-card">
+                  <span class="quote-mark">“</span>
+                  <blockquote>정답을 알려주는 피드백보다<br />스스로 판단할 기준을 남기는 피드백.</blockquote>
+                  <p>DAC100 선배길잡이 피드백 원칙</p>
+                </section>
+              </aside>
+            </div>
+          </section>
+
+          <section class="view" id="schedule" data-view="schedule" aria-labelledby="schedule-title" hidden>
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">100 DAYS ROADMAP</p>
+                <h1 id="schedule-title">100일 일정표</h1>
+                <p>6개의 15일 실무 프로젝트와 마지막 10일 포트폴리오까지, 피드백 구간을 함께 확인합니다.</p>
+              </div>
+              <div class="schedule-period"><span>2026.08.10</span><i></i><span>2026.11.26</span></div>
+            </div>
+
+            <section class="schedule-overview panel" aria-labelledby="overview-title">
+              <div><p class="eyebrow">OVERVIEW</p><h2 id="overview-title">100일의 흐름</h2></div>
+              <div class="overview-track" aria-label="전체 프로젝트 순서">
+                <span class="overview-ot">OT<small>3일</small></span>
+                <span class="overview-project p1">P1<small>15일</small></span>
+                <span class="overview-project p2">P2<small>15일</small></span>
+                <span class="overview-project p3">P3<small>15일</small></span>
+                <span class="overview-project p4">P4<small>15일</small></span>
+                <span class="overview-project p5">P5<small>15일</small></span>
+                <span class="overview-project p6">P6<small>15일</small></span>
+                <span class="overview-project p7">P7<small>10일</small></span>
+              </div>
+              <div class="overview-notes"><span>추석 방학 · 09.24—09.27</span><span>가을 방학 · 10.31—11.01</span></div>
+            </section>
+
+            <div class="project-card-grid" id="project-schedule-data">
+              <article class="project-card p1" data-project="1" data-start="2026-08-13" data-end="2026-08-27" data-checkpoint="2026-08-19" data-title="콘텐츠 카드뉴스" data-client="리셋정형외과">
+                <div class="project-card-top"><span>PROJECT 01</span><span>08.13 — 08.27</span></div><h2>콘텐츠 카드뉴스</h2><p>리셋정형외과</p>
+                <div class="checkpoint-line"><span><i></i>전반부 08.13—18</span><span class="is-required"><i></i>7일차 08.19</span><span><i></i>후반부 08.20—26</span></div>
+                <footer><span>15일차 · 08.27</span><strong>대표 최종 피드백</strong></footer>
+              </article>
+              <article class="project-card p2" data-project="2" data-start="2026-08-28" data-end="2026-09-11" data-checkpoint="2026-09-03" data-title="프로모션 포스터" data-client="Cherrychain">
+                <div class="project-card-top"><span>PROJECT 02</span><span>08.28 — 09.11</span></div><h2>프로모션 포스터</h2><p>Cherrychain</p>
+                <div class="checkpoint-line"><span><i></i>전반부 08.28—09.02</span><span class="is-required"><i></i>7일차 09.03</span><span><i></i>후반부 09.04—10</span></div>
+                <footer><span>15일차 · 09.11</span><strong>대표 최종 피드백</strong></footer>
+              </article>
+              <article class="project-card p3" data-project="3" data-start="2026-09-12" data-end="2026-09-30" data-checkpoint="2026-09-18" data-title="브랜드 로고" data-client="페이지 소사이어티">
+                <div class="project-card-top"><span>PROJECT 03</span><span>09.12 — 09.30</span></div><h2>브랜드 로고</h2><p>페이지 소사이어티</p>
+                <div class="checkpoint-line"><span><i></i>전반부 09.12—17</span><span class="is-required"><i></i>7일차 09.18</span><span><i></i>후반부 09.19—23 · 28—29</span></div>
+                <footer><span>추석 방학 09.24—27</span><strong>최종 · 09.30</strong></footer>
+              </article>
+              <article class="project-card p4" data-project="4" data-start="2026-10-01" data-end="2026-10-15" data-checkpoint="2026-10-07" data-title="아트 포스터" data-client="레터버드">
+                <div class="project-card-top"><span>PROJECT 04</span><span>10.01 — 10.15</span></div><h2>아트 포스터</h2><p>레터버드</p>
+                <div class="checkpoint-line"><span><i></i>전반부 10.01—06</span><span class="is-required"><i></i>7일차 10.07</span><span><i></i>후반부 10.08—14</span></div>
+                <footer><span>15일차 · 10.15</span><strong>대표 최종 피드백</strong></footer>
+              </article>
+              <article class="project-card p5" data-project="5" data-start="2026-10-16" data-end="2026-10-30" data-checkpoint="2026-10-22" data-title="브로셔 &amp; 배너" data-client="댕댕캠크닉">
+                <div class="project-card-top"><span>PROJECT 05</span><span>10.16 — 10.30</span></div><h2>브로셔 &amp; 배너</h2><p>댕댕캠크닉</p>
+                <div class="checkpoint-line"><span><i></i>전반부 10.16—21</span><span class="is-required"><i></i>7일차 10.22</span><span><i></i>후반부 10.23—29</span></div>
+                <footer><span>가을 방학 10.31—11.01</span><strong>최종 · 10.30</strong></footer>
+              </article>
+              <article class="project-card p6" data-project="6" data-start="2026-11-02" data-end="2026-11-16" data-checkpoint="2026-11-08" data-title="제품 패키지" data-client="블렌드앤브루">
+                <div class="project-card-top"><span>PROJECT 06</span><span>11.02 — 11.16</span></div><h2>제품 패키지</h2><p>블렌드앤브루</p>
+                <div class="checkpoint-line"><span><i></i>전반부 11.02—07</span><span class="is-required"><i></i>7일차 11.08</span><span><i></i>후반부 11.09—15</span></div>
+                <footer><span>15일차 · 11.16</span><strong>대표 최종 피드백</strong></footer>
+              </article>
+              <article class="project-card p7" data-project="7" data-start="2026-11-17" data-end="2026-11-26" data-checkpoint="" data-title="포트폴리오" data-client="개인 포트폴리오">
+                <div class="project-card-top"><span>PROJECT 07</span><span>11.17 — 11.26</span></div><h2>포트폴리오</h2><p>6개 프로젝트를 하나의 이야기로</p>
+                <div class="checkpoint-line portfolio-line"><span><i></i>구성과 선별</span><span><i></i>케이스 스터디</span><span><i></i>최종 정리</span></div>
+                <footer><span>10일 과정</span><strong>종료 · 11.26</strong></footer>
+              </article>
+            </div>
+
+            <div id="break-period-data" hidden aria-hidden="true">
+              <span data-start="2026-09-24" data-end="2026-09-27" data-title="추석 방학"></span>
+              <span data-start="2026-10-31" data-end="2026-11-01" data-title="가을 방학"></span>
+            </div>
+
+            <section class="mentor-rules panel" aria-labelledby="mentor-rules-title">
+              <div><p class="eyebrow">MENTOR RULES</p><h2 id="mentor-rules-title">선배길잡이 운영 기준</h2></div>
+              <div class="rule-grid">
+                <article><span>01</span><strong>최대 12명 배정</strong><p>프로젝트 단위로 담당 멘티가 재배치될 수 있습니다.</p></article>
+                <article><span>02</span><strong>프로젝트당 최소 3회</strong><p>전반부, 7일차 필수, 후반부를 모두 충족합니다.</p></article>
+                <article><span>03</span><strong>댓글로 페이스체크</strong><p>실제 인증 게시물에 피드백 댓글을 남겨야 인정됩니다.</p></article>
+                <article><span>04</span><strong>종료 후 현황 기록</strong><p>각 프로젝트가 끝날 때 페이스체크 현황지를 기재합니다.</p></article>
+              </div>
+            </section>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <dialog class="app-dialog" id="mentee-dialog" aria-labelledby="mentee-dialog-title">
+      <form method="dialog" class="dialog-shell" id="mentee-form">
+        <div class="dialog-header"><div><p class="eyebrow">MENTEE PROFILE</p><h2 id="mentee-dialog-title">멘티 등록</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="닫기">×</button></div>
+        <input id="mentee-id" type="hidden" />
+        <div class="dialog-body">
+          <div class="form-grid two-columns">
+            <label class="field"><span>닉네임 *</span><input id="mentee-nickname" type="text" required placeholder="활동 닉네임" /></label>
+            <label class="field"><span>디자인 배경</span><select id="mentee-background"><option value="unknown">미확인</option><option value="major">디자인 전공</option><option value="nonmajor">비전공</option></select></label>
+            <label class="field"><span>현재 상태·직무</span><input id="mentee-role" type="text" placeholder="예: 취업 준비생, 마케터" /></label>
+            <label class="field"><span>사용 가능한 도구</span><input id="mentee-tools" type="text" placeholder="예: Photoshop, Illustrator" /></label>
+          </div>
+          <label class="field full-field"><span>참여 목표</span><textarea id="mentee-goal" rows="2" placeholder="100일 동안 이루고 싶은 목표"></textarea></label>
+          <label class="field full-field"><span>현재 고민·필요한 도움</span><textarea id="mentee-concern" rows="2" placeholder="피드백에서 특히 살펴볼 부분"></textarea></label>
+          <label class="field full-field"><span>자기소개 원문</span><textarea id="mentee-intro" rows="5" placeholder="멘티가 작성한 자기소개를 가능한 한 그대로 보존해주세요."></textarea></label>
+        </div>
+        <div class="dialog-footer"><button class="button button-secondary" type="button" data-close-dialog>취소</button><button class="button button-primary" type="submit">프로필 저장</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="app-dialog" id="certification-dialog" aria-labelledby="certification-dialog-title">
+      <form method="dialog" class="dialog-shell" id="certification-form">
+        <div class="dialog-header"><div><p class="eyebrow">DAILY POST</p><h2 id="certification-dialog-title">인증글 추가</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="닫기">×</button></div>
+        <input id="certification-id" type="hidden" />
+        <div class="dialog-body">
+          <div class="form-grid two-columns">
+            <label class="field"><span>멘티 *</span><select id="cert-mentee" required><option value="">멘티를 선택하세요</option></select></label>
+            <label class="field"><span>인증 날짜 *</span><input id="cert-date" type="date" required /></label>
+            <label class="field"><span>프로젝트 *</span><select id="cert-project" required><option value="1">P1 · 콘텐츠 카드뉴스</option><option value="2">P2 · 프로모션 포스터</option><option value="3">P3 · 브랜드 로고</option><option value="4">P4 · 아트 포스터</option><option value="5">P5 · 브로셔 &amp; 배너</option><option value="6">P6 · 제품 패키지</option><option value="7">P7 · 포트폴리오</option></select></label>
+            <label class="field"><span>작업 단계 *</span><input id="cert-step" type="number" min="1" max="15" required value="1" /></label>
+          </div>
+          <label class="field full-field"><span>작업 제목 *</span><input id="cert-title" type="text" required placeholder="예: 카드뉴스 표지 1차 시안" /></label>
+          <label class="field full-field"><span>게시물 링크 또는 파일 경로</span><input id="cert-link" type="text" placeholder="https://… 또는 인증글 파일 위치" /></label>
+          <label class="field full-field"><span>작업 메모</span><textarea id="cert-note" rows="4" placeholder="멘티가 고민한 부분, 오늘 바뀐 점, 확인할 내용을 간단히 기록하세요."></textarea></label>
+        </div>
+        <div class="dialog-footer"><button class="button button-secondary" type="button" data-close-dialog>취소</button><button class="button button-primary" type="submit">인증글 저장</button></div>
+      </form>
+    </dialog>
+
+    <template id="mentee-card-template">
+      <article class="mentee-card">
+        <div class="mentee-card-header"><div class="mentee-avatar"></div><div class="mentee-card-actions"><button type="button" data-action="edit">수정</button><button type="button" data-action="delete">삭제</button></div></div>
+        <div class="mentee-identity"><h2></h2><span class="background-badge"></span></div>
+        <p class="mentee-role"></p>
+        <dl><div><dt>참여 목표</dt><dd class="mentee-goal"></dd></div><div><dt>사용 도구</dt><dd class="mentee-tools"></dd></div><div><dt>현재 고민</dt><dd class="mentee-concern"></dd></div></dl>
+        <button class="card-link" type="button" data-action="details">자기소개 자세히 보기 <span>↗</span></button>
+        <div class="mentee-intro-detail" hidden><p></p></div>
+      </article>
+    </template>
+
+    <template id="certification-row-template">
+      <tr>
+        <td class="cert-date-cell"></td>
+        <td><div class="table-person"><span class="table-avatar"></span><strong class="cert-mentee-name"></strong></div></td>
+        <td><span class="project-step-badge"></span></td>
+        <td><strong class="cert-title-cell"></strong><small class="cert-note-cell"></small></td>
+        <td><span class="status-badge"></span></td>
+        <td><div class="row-actions"><button type="button" data-action="feedback">피드백</button><button type="button" data-action="edit">수정</button><button type="button" data-action="delete">삭제</button></div></td>
+      </tr>
+    </template>
+
+    <template id="queue-item-template">
+      <article class="queue-item"><div class="queue-date"><strong></strong><span></span></div><div class="queue-info"><div><span class="queue-project"></span><span class="queue-wait"></span></div><h3></h3><p></p></div><button type="button">피드백 작성 <span>↗</span></button></article>
+    </template>
+
+    <template id="pace-row-template">
+      <tr><td><div class="table-person"><span class="table-avatar"></span><strong></strong></div></td><td><span class="checkpoint-status" data-phase="early"></span></td><td><span class="checkpoint-status" data-phase="mid"></span></td><td><span class="checkpoint-status" data-phase="late"></span></td><td><div class="mini-progress"><span></span></div><small class="pace-count"></small></td><td><button class="table-action" type="button">인증글 보기</button></td></tr>
+    </template>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
