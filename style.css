@@ -1,4 +1,5 @@
 :root {
+  --font-sans: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", Inter, system-ui, sans-serif;
   --ink: #111111;
   --ink-soft: #555555;
   --paper: #f3f3f1;
@@ -15,7 +16,7 @@
   --sidebar-width: 254px;
   --radius: 18px;
   --shadow: 0 18px 44px rgba(30, 29, 26, 0.08);
-  font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", Inter, system-ui, sans-serif;
+  font-family: var(--font-sans);
   color: var(--ink);
   background: var(--paper);
   font-synthesis: none;
@@ -159,7 +160,7 @@ blockquote {
   border-radius: 50%;
   background: var(--ink);
   color: var(--white);
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 25px;
   font-style: italic;
   line-height: 1;
@@ -633,7 +634,7 @@ main {
 .project-number {
   margin: 31px 0 20px;
   color: var(--pastel-peach);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-sans);
   font-size: clamp(84px, 9vw, 142px);
   font-style: italic;
   line-height: 0.8;
@@ -731,14 +732,14 @@ main {
 
 .metric-index {
   color: #a7a69f;
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-style: italic;
 }
 
 .metric-card > strong {
   display: block;
   margin-top: 22px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-sans);
   font-size: 34px;
   letter-spacing: -0.04em;
 }
@@ -820,7 +821,7 @@ main {
 
 .empty-number {
   color: #cac7bf;
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 38px;
   font-style: italic;
 }
@@ -856,7 +857,7 @@ main {
 }
 
 .queue-date strong {
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 18px;
 }
 
@@ -934,7 +935,7 @@ main {
 
 .routine-list li > span {
   color: var(--accent);
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-style: italic;
 }
@@ -1100,7 +1101,7 @@ main {
   border-radius: 50%;
   background: var(--ink);
   color: var(--white);
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-style: italic;
   text-transform: uppercase;
 }
@@ -1303,7 +1304,7 @@ main {
 .mentee-summary-grid strong {
   align-self: end;
   margin-top: 13px;
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 24px;
 }
 
@@ -1355,7 +1356,7 @@ main {
 }
 
 .assignment-count strong {
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 25px;
 }
 
@@ -1417,7 +1418,7 @@ main {
   border-radius: 50%;
   background: var(--ink);
   color: var(--white);
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-style: italic;
 }
@@ -1651,7 +1652,7 @@ main {
 
 .section-number {
   color: var(--accent);
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 15px;
   font-style: italic;
 }
@@ -1857,7 +1858,7 @@ main {
   top: -24px;
   right: 11px;
   color: rgba(255, 255, 255, 0.09);
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 120px;
 }
 
@@ -1877,7 +1878,7 @@ main {
 .schedule-period {
   gap: 10px;
   color: #5e5e58;
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-style: italic;
 }
@@ -1908,7 +1909,7 @@ main {
   place-content: center;
   border-radius: 6px;
   background: #e8e4dc;
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-style: italic;
   text-align: center;
@@ -1918,7 +1919,7 @@ main {
   display: block;
   margin-top: 4px;
   color: #85847d;
-  font-family: var(--font, inherit);
+  font-family: var(--font-sans);
   font-size: 7px;
   font-style: normal;
 }
@@ -2068,7 +2069,7 @@ main {
 
 .rule-grid article > span {
   color: var(--accent);
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-style: italic;
 }
