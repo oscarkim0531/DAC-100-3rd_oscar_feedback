@@ -2,6 +2,7 @@
 
 const STORAGE_KEY = "dac100-oscar-mentor-desk-v1";
 const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
+const PARTICIPANT_PROFILE_VERSION = 3;
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
@@ -32,14 +33,27 @@ const breakPeriods = $$("#break-period-data [data-start]").map((period) => ({
   title: period.dataset.title,
 }));
 
+const participantProfiles = $$("#participant-seed-data [data-seed-id]").map((participant) => ({
+  id: participant.dataset.seedId,
+  nickname: participant.dataset.nickname,
+  background: participant.dataset.background,
+  role: participant.dataset.role,
+  tools: participant.dataset.tools,
+  goal: participant.dataset.goal,
+  concern: participant.dataset.concern,
+  intro: $(".participant-intro", participant).content.textContent.trim(),
+  createdAt: participant.dataset.updated,
+  updatedAt: participant.dataset.updated,
+}));
+
 let state = loadState();
 let toastTimer;
 let currentView = "dashboard";
 
 function defaultState() {
   return {
-    version: 2,
-    mentees: [],
+    version: PARTICIPANT_PROFILE_VERSION,
+    mentees: participantProfiles.map((participant) => ({ ...participant })),
     certifications: [],
     feedbacks: [],
     assignments: Object.fromEntries([...projectData.keys()].map((project) => [project, []])),
@@ -47,15 +61,24 @@ function defaultState() {
 }
 
 function normalizeState(saved) {
-  const normalized = { ...defaultState(), ...saved };
+  const needsParticipantMigration = Number(saved.version || 1) < PARTICIPANT_PROFILE_VERSION;
+  const migratedMentees = needsParticipantMigration
+    ? [
+        ...saved.mentees,
+        ...participantProfiles.filter((participant) => !saved.mentees.some(
+          (mentee) => mentee.nickname.trim().toLocaleLowerCase("ko") === participant.nickname.toLocaleLowerCase("ko"),
+        )),
+      ]
+    : saved.mentees;
+  const normalized = { ...defaultState(), ...saved, mentees: migratedMentees };
   const hasSavedAssignments = saved.assignments && typeof saved.assignments === "object";
   [...projectData.keys()].forEach((project) => {
     const assigned = hasSavedAssignments && Array.isArray(saved.assignments[project])
       ? saved.assignments[project]
       : saved.certifications.filter((item) => item.project === project).map((item) => item.menteeId);
-    normalized.assignments[project] = [...new Set(assigned)].filter((id) => saved.mentees.some((mentee) => mentee.id === id));
+    normalized.assignments[project] = [...new Set(assigned)].filter((id) => normalized.mentees.some((mentee) => mentee.id === id));
   });
-  normalized.version = 2;
+  normalized.version = PARTICIPANT_PROFILE_VERSION;
   return normalized;
 }
 
