@@ -37,7 +37,26 @@ let toastTimer;
 let currentView = "dashboard";
 
 function defaultState() {
-  return { version: 1, mentees: [], certifications: [], feedbacks: [] };
+  return {
+    version: 2,
+    mentees: [],
+    certifications: [],
+    feedbacks: [],
+    assignments: Object.fromEntries([...projectData.keys()].map((project) => [project, []])),
+  };
+}
+
+function normalizeState(saved) {
+  const normalized = { ...defaultState(), ...saved };
+  const hasSavedAssignments = saved.assignments && typeof saved.assignments === "object";
+  [...projectData.keys()].forEach((project) => {
+    const assigned = hasSavedAssignments && Array.isArray(saved.assignments[project])
+      ? saved.assignments[project]
+      : saved.certifications.filter((item) => item.project === project).map((item) => item.menteeId);
+    normalized.assignments[project] = [...new Set(assigned)].filter((id) => saved.mentees.some((mentee) => mentee.id === id));
+  });
+  normalized.version = 2;
+  return normalized;
 }
 
 function loadState() {
@@ -46,7 +65,7 @@ function loadState() {
     if (!saved || !Array.isArray(saved.mentees) || !Array.isArray(saved.certifications) || !Array.isArray(saved.feedbacks)) {
       return defaultState();
     }
-    return { ...defaultState(), ...saved };
+    return normalizeState(saved);
   } catch {
     return defaultState();
   }
@@ -123,6 +142,11 @@ function getMentee(id) {
 
 function getCertification(id) {
   return state.certifications.find((certification) => certification.id === id);
+}
+
+function getAssignedMentees(project) {
+  const assignedIds = state.assignments?.[String(project)] || [];
+  return assignedIds.map(getMentee).filter(Boolean);
 }
 
 function getBackgroundLabel(value) {
@@ -273,6 +297,7 @@ function openDialog(id, options = {}) {
       $("#cert-date").value = localISO();
       $("#cert-step").value = "1";
       $("#cert-step").max = "15";
+      populateCertificationMenteeSelect();
     }
     if (id === "mentee-dialog") $("#mentee-id").value = "";
   }
@@ -287,7 +312,8 @@ function closeDialog(dialog) {
 
 function renderAll() {
   renderMentees();
-  populateMenteeSelects();
+  renderAssignments();
+  populateCertificationMenteeSelect();
   renderCertifications();
   renderFeedbackOptions();
   renderDashboard();
@@ -341,12 +367,56 @@ function renderMentees() {
   $("#mentee-unknown-count").textContent = `${state.mentees.length - majorCount - nonmajorCount}명`;
 }
 
-function populateMenteeSelects() {
+function renderAssignments() {
+  const project = $("#assignment-project-select").value;
+  const assignedIds = new Set(state.assignments[project] || []);
+  const list = $("#assignment-mentee-list");
+  const template = $("#assignment-item-template");
+  list.replaceChildren();
+
+  if (state.mentees.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "assignment-empty";
+    empty.textContent = "먼저 아래에서 멘티 프로필을 등록해주세요.";
+    list.append(empty);
+    $("#assignment-count").textContent = "0";
+    return;
+  }
+
+  [...state.mentees].sort((a, b) => a.nickname.localeCompare(b.nickname, "ko")).forEach((mentee) => {
+    const item = template.content.firstElementChild.cloneNode(true);
+    const checkbox = $("input", item);
+    checkbox.dataset.menteeId = mentee.id;
+    checkbox.checked = assignedIds.has(mentee.id);
+    $(".assignment-avatar", item).textContent = initials(mentee.nickname);
+    $(".assignment-person strong", item).textContent = mentee.nickname;
+    $(".assignment-person small", item).textContent = `${getBackgroundLabel(mentee.background)} · ${mentee.role || "현재 상태 미확인"}`;
+    list.append(item);
+  });
+  updateAssignmentSelectionCount();
+}
+
+function updateAssignmentSelectionCount() {
+  $("#assignment-count").textContent = String($$("#assignment-mentee-list input:checked").length);
+}
+
+function saveAssignment() {
+  const project = $("#assignment-project-select").value;
+  state.assignments[project] = $$("#assignment-mentee-list input:checked").map((input) => input.dataset.menteeId);
+  saveState(`프로젝트 ${project} 담당 멘티를 저장했습니다.`);
+  renderAll();
+}
+
+function populateCertificationMenteeSelect(preferredValue) {
   const select = $("#cert-mentee");
-  const currentValue = select.value;
-  const placeholder = select.firstElementChild.cloneNode(true);
+  const project = $("#cert-project").value;
+  const currentValue = preferredValue || select.value;
+  const assignedMentees = getAssignedMentees(project);
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = assignedMentees.length ? "프로젝트 담당 멘티를 선택하세요" : "먼저 프로젝트 담당 멘티를 배정하세요";
   select.replaceChildren(placeholder);
-  [...state.mentees]
+  assignedMentees
     .sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"))
     .forEach((mentee) => {
       const option = document.createElement("option");
@@ -354,7 +424,19 @@ function populateMenteeSelects() {
       option.textContent = mentee.nickname;
       select.append(option);
     });
-  if (state.mentees.some((mentee) => mentee.id === currentValue)) select.value = currentValue;
+  if (currentValue && !assignedMentees.some((mentee) => mentee.id === currentValue)) {
+    const existingMentee = getMentee(currentValue);
+    if (existingMentee) {
+      const option = document.createElement("option");
+      option.value = existingMentee.id;
+      option.textContent = `${existingMentee.nickname} · 기존 인증글`;
+      select.append(option);
+    }
+  }
+  if ($(`option[value="${currentValue}"]`, select)) select.value = currentValue;
+  $("#cert-assignment-hint").textContent = assignedMentees.length
+    ? `프로젝트 ${project}에 배정된 ${assignedMentees.length}명만 표시됩니다.`
+    : `멘티 프로필 화면에서 프로젝트 ${project} 담당 멘티를 먼저 저장해주세요.`;
 }
 
 function renderCertifications() {
@@ -435,15 +517,22 @@ function renderDashboard() {
   const queue = $("#dashboard-queue");
   const template = $("#queue-item-template");
 
-  $("#metric-mentee-count").textContent = state.mentees.length;
   $("#metric-pending-count").textContent = pending.length;
   $("#metric-today-count").textContent = todayFeedbacks;
   $("#nav-pending-count").textContent = pending.length;
   $("#pending-metric-note").textContent = pending.length ? "오래된 인증글부터 확인해보세요" : "새 인증글을 기다리고 있어요";
 
-  const activeProject = [...projectData.values()].find((project) => isBetween(today, project.start, project.end))?.number || "1";
-  const totalChecks = state.mentees.length * 3;
-  const completedChecks = state.mentees.reduce((sum, mentee) => {
+  const activeProject = [...projectData.values()].find((project) => isBetween(today, project.start, project.end))?.number
+    || [...projectData.values()].find((project) => project.start > today)?.number
+    || "7";
+  const assignedMentees = getAssignedMentees(activeProject);
+  const activeProjectData = projectData.get(activeProject);
+  $("#metric-mentee-count").textContent = assignedMentees.length;
+  $("#metric-assignment-note").textContent = assignedMentees.length
+    ? `P${activeProject} · ${activeProjectData.title} 담당 명단`
+    : `P${activeProject} 시작 시 공개된 담당 멘티를 등록하세요`;
+  const totalChecks = assignedMentees.length * 3;
+  const completedChecks = assignedMentees.reduce((sum, mentee) => {
     const phases = new Set(
       state.feedbacks
         .filter((feedback) => feedback.menteeId === mentee.id && feedback.project === activeProject)
@@ -493,20 +582,21 @@ function renderPaceBoard() {
   const project = $("#pace-project-filter").value;
   const tbody = $("#pace-table-body");
   const template = $("#pace-row-template");
+  const assignedMentees = getAssignedMentees(project);
   tbody.replaceChildren();
 
-  if (state.mentees.length === 0) {
+  if (assignedMentees.length === 0) {
     const row = document.createElement("tr");
     row.className = "empty-table-row";
     const cell = document.createElement("td");
     cell.colSpan = 6;
-    cell.textContent = "멘티를 등록하면 프로젝트별 페이스체크 현황이 표시됩니다.";
+    cell.textContent = `프로젝트 ${project} 담당 멘티를 배정하면 페이스체크 현황이 표시됩니다.`;
     row.append(cell);
     tbody.append(row);
     return;
   }
 
-  [...state.mentees].sort((a, b) => a.nickname.localeCompare(b.nickname, "ko")).forEach((mentee) => {
+  [...assignedMentees].sort((a, b) => a.nickname.localeCompare(b.nickname, "ko")).forEach((mentee) => {
     const row = template.content.firstElementChild.cloneNode(true);
     const phases = new Set(
       state.feedbacks
@@ -657,9 +747,9 @@ function editCertification(id) {
   const certification = getCertification(id);
   if (!certification) return;
   $("#certification-id").value = certification.id;
-  $("#cert-mentee").value = certification.menteeId;
   $("#cert-date").value = certification.date;
   $("#cert-project").value = certification.project;
+  populateCertificationMenteeSelect(certification.menteeId);
   $("#cert-step").max = certification.project === "7" ? "10" : "15";
   $("#cert-step").value = certification.step;
   $("#cert-title").value = certification.title;
@@ -675,6 +765,9 @@ function deleteMentee(id) {
   state.mentees = state.mentees.filter((item) => item.id !== id);
   state.certifications = state.certifications.filter((item) => item.menteeId !== id);
   state.feedbacks = state.feedbacks.filter((item) => item.menteeId !== id && !certificationIds.includes(item.certificationId));
+  Object.keys(state.assignments).forEach((project) => {
+    state.assignments[project] = state.assignments[project].filter((menteeId) => menteeId !== id);
+  });
   saveState("멘티와 연결 기록을 삭제했습니다.");
   renderAll();
 }
@@ -709,7 +802,7 @@ function importData(file) {
     try {
       const incoming = JSON.parse(reader.result);
       if (!Array.isArray(incoming.mentees) || !Array.isArray(incoming.certifications) || !Array.isArray(incoming.feedbacks)) throw new Error();
-      state = { ...defaultState(), ...incoming };
+      state = normalizeState(incoming);
       saveState("백업 데이터를 불러왔습니다.");
       renderAll();
     } catch {
@@ -828,6 +921,9 @@ function bindEvents() {
   $("#cert-project-filter").addEventListener("change", renderCertifications);
   $("#cert-status-filter").addEventListener("change", renderCertifications);
   $("#pace-project-filter").addEventListener("change", renderPaceBoard);
+  $("#assignment-project-select").addEventListener("change", renderAssignments);
+  $("#assignment-mentee-list").addEventListener("change", updateAssignmentSelectionCount);
+  $("#save-assignment").addEventListener("click", saveAssignment);
 
   $("#mentee-grid").addEventListener("click", (event) => {
     const action = event.target.closest("[data-action]");
@@ -866,6 +962,7 @@ function bindEvents() {
     const max = event.target.value === "7" ? 10 : 15;
     $("#cert-step").max = String(max);
     if (Number($("#cert-step").value) > max) $("#cert-step").value = String(max);
+    populateCertificationMenteeSelect();
   });
 
   $("#global-search").addEventListener("input", (event) => {
