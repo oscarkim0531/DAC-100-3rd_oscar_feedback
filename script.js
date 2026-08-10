@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = "dac100-oscar-mentor-desk-v1";
 const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
-const PARTICIPANT_PROFILE_VERSION = 5;
+const PARTICIPANT_PROFILE_VERSION = 6;
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
@@ -237,7 +237,7 @@ function getTimelineStatus(dateValue) {
   }
   if (currentProject) {
     const step = activeStep(currentProject, dateValue);
-    const checkpointText = step < 7 ? `7일차 필수 점검 · ${formatDate(currentProject.checkpoint)}` : step === 7 ? "오늘 7일차 필수 점검" : `최종 피드백 · ${formatDate(currentProject.end)}`;
+    const checkpointText = step < 7 ? `7일차 필수 점검 · ${formatDate(currentProject.checkpoint)}` : step === 7 ? "오늘 7일차 필수 점검" : `후반부 페이스체크 · ${formatDate(currentProject.end)} 전`;
     return {
       marker: `P${currentProject.number}`,
       phase: `${currentProject.title} · ${step}일차`,
