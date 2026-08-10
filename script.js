@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = "dac100-oscar-mentor-desk-v1";
 const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
-const PARTICIPANT_PROFILE_VERSION = 7;
+const PARTICIPANT_PROFILE_VERSION = 8;
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
@@ -60,14 +60,17 @@ function defaultState() {
 
 function normalizeState(saved) {
   const needsParticipantMigration = Number(saved.version || 1) < PARTICIPANT_PROFILE_VERSION;
+  const renamedMentees = saved.mentees.map((mentee) => (
+    mentee.id === "mentee-nickname-pending-01" ? { ...mentee, nickname: "찌니" } : mentee
+  ));
   const migratedMentees = needsParticipantMigration
     ? [
-        ...saved.mentees,
-        ...participantProfiles.filter((participant) => !saved.mentees.some(
-          (mentee) => mentee.nickname.trim().toLocaleLowerCase("ko") === participant.nickname.toLocaleLowerCase("ko"),
+        ...renamedMentees,
+        ...participantProfiles.filter((participant) => !renamedMentees.some(
+          (mentee) => mentee.id === participant.id || mentee.nickname.trim().toLocaleLowerCase("ko") === participant.nickname.toLocaleLowerCase("ko"),
         )),
       ]
-    : saved.mentees;
+    : renamedMentees;
   const cleanedMentees = migratedMentees.map(({ background, tools, ...mentee }) => mentee);
   const normalized = { ...defaultState(), ...saved, mentees: cleanedMentees };
   const hasSavedAssignments = saved.assignments && typeof saved.assignments === "object";
