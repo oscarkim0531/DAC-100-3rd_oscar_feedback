@@ -47,6 +47,9 @@ const participantProfiles = $$("#participant-seed-data [data-seed-id]").map((par
 let state = loadState();
 let toastTimer;
 let currentView = "dashboard";
+let selectedCertificationFiles = [];
+let removedCertificationImageIds = [];
+let remoteStorageReady = false;
 
 function defaultState() {
   return {
@@ -99,6 +102,105 @@ function loadState() {
 function saveState(message) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   if (message) showToast(message);
+}
+
+function setServerStatus(label, status = "") {
+  const indicator = $("#server-save-status");
+  if (!indicator) return;
+  indicator.textContent = label;
+  indicator.classList.toggle("is-connected", status === "connected");
+  indicator.classList.toggle("is-error", status === "error");
+}
+
+function remoteRecordToLocal(record) {
+  return {
+    id: record.id,
+    menteeId: record.menteeId,
+    date: record.date,
+    project: String(record.project),
+    step: Number(record.step),
+    title: record.title || "",
+    link: record.link || "",
+    content: record.content || "",
+    question: record.question || "",
+    mentorDirection: record.mentorDirection || "",
+    note: record.note || "",
+    status: record.status || "pending",
+    images: Array.isArray(record.images) ? record.images : [],
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  };
+}
+
+function remoteFeedbackToLocal(record) {
+  const feedback = record.feedback;
+  if (!feedback) return null;
+  return {
+    id: feedback.id,
+    certificationId: feedback.certificationId,
+    menteeId: feedback.menteeId,
+    project: String(feedback.project),
+    step: Number(feedback.step),
+    praise: feedback.praise || "",
+    priority: feedback.priority || "",
+    reason: feedback.reason || "",
+    action: feedback.action || "",
+    encouragement: feedback.encouragement || "",
+    createdAt: feedback.createdAt,
+    updatedAt: feedback.updatedAt,
+  };
+}
+
+function certificationPayload(record) {
+  const mentee = getMentee(record.menteeId) || {};
+  return {
+    ...record,
+    mentee: {
+      nickname: mentee.nickname || "삭제된 멘티",
+      role: mentee.role || "",
+      goal: mentee.goal || "",
+      concern: mentee.concern || "",
+      intro: mentee.intro || "",
+    },
+  };
+}
+
+async function requestJson(url, options = {}) {
+  const response = await fetch(url, options);
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "서버 요청을 처리하지 못했습니다.");
+  return result;
+}
+
+async function uploadCertificationRecord(record, files = []) {
+  const form = new FormData();
+  form.set("payload", JSON.stringify(certificationPayload(record)));
+  files.forEach((file) => form.append("images", file, file.name));
+  const result = await requestJson("/api/certifications", { method: "POST", body: form });
+  return result.records?.[0];
+}
+
+async function initializeRemoteStorage() {
+  setServerStatus("서버 연결 확인 중");
+  try {
+    let result = await requestJson("/api/certifications");
+    const remoteIds = new Set(result.records.map((record) => record.id));
+    const unsynced = state.certifications.filter((certification) => !remoteIds.has(certification.id));
+    if (unsynced.length > 0) {
+      for (const certification of unsynced) await uploadCertificationRecord(certification);
+      result = await requestJson("/api/certifications");
+    }
+    state.certifications = result.records.map(remoteRecordToLocal);
+    state.feedbacks = result.records.map(remoteFeedbackToLocal).filter(Boolean);
+    remoteStorageReady = true;
+    saveState();
+    setServerStatus("서버에 안전하게 저장", "connected");
+    renderAll();
+  } catch (error) {
+    remoteStorageReady = false;
+    setServerStatus("기기 저장 모드", "error");
+    showToast(`서버 연결 전까지 기기에 임시 저장합니다. ${error.message}`);
+  }
 }
 
 function loadDrafts() {
@@ -318,6 +420,10 @@ function openDialog(id, options = {}) {
       $("#cert-date").value = localISO();
       $("#cert-step").value = "1";
       $("#cert-step").max = "15";
+      selectedCertificationFiles = [];
+      removedCertificationImageIds = [];
+      renderCertificationImagePreviews();
+      renderExistingCertificationImages([]);
       populateCertificationMenteeSelect();
     }
     if (id === "mentee-dialog") $("#mentee-id").value = "";
@@ -462,7 +568,7 @@ function renderCertifications() {
   const filtered = [...state.certifications]
     .filter((certification) => {
       const mentee = getMentee(certification.menteeId);
-      const matchesQuery = [mentee?.nickname, certification.title, certification.note].join(" ").toLowerCase().includes(query);
+      const matchesQuery = [mentee?.nickname, certification.title, certification.content, certification.question, certification.note].join(" ").toLowerCase().includes(query);
       const matchesProject = projectFilter === "all" || certification.project === projectFilter;
       const matchesStatus = statusFilter === "all" || certification.status === statusFilter;
       return matchesQuery && matchesProject && matchesStatus;
@@ -493,7 +599,8 @@ function renderCertifications() {
     $(".cert-mentee-name", row).textContent = mentee?.nickname || "삭제된 멘티";
     $(".project-step-badge", row).textContent = `P${certification.project} · ${certification.step}일차`;
     $(".cert-title-cell", row).textContent = certification.title;
-    $(".cert-note-cell", row).textContent = certification.note || project?.title || "작업 메모 없음";
+    const imageCount = certification.images?.length || 0;
+    $(".cert-note-cell", row).textContent = [certification.content || certification.note || project?.title || "인증글 본문 없음", imageCount ? `이미지 ${imageCount}장` : ""].filter(Boolean).join(" · ");
     const status = $(".status-badge", row);
     status.textContent = certification.status === "done" ? "피드백 완료" : "피드백 대기";
     status.classList.add(certification.status === "done" ? "is-done" : "is-pending");
@@ -678,12 +785,14 @@ function updateFeedbackContext(loadContent = true) {
   const avatar = $(".context-avatar", card);
   const name = $("strong", card);
   const context = $("p", card);
+  const sourceDetail = $("#feedback-source-detail");
 
   if (!certification) {
     avatar.textContent = "?";
     name.textContent = "인증글을 선택해주세요.";
     context.textContent = "멘티의 자기소개와 프로젝트 단계가 여기에 표시됩니다.";
     $("#preview-nickname").textContent = "멘티";
+    sourceDetail.hidden = true;
     if (loadContent) fillFeedbackFields(loadDrafts().unselected || {});
     return;
   }
@@ -693,6 +802,23 @@ function updateFeedbackContext(loadContent = true) {
   name.textContent = `${mentee?.nickname || "삭제된 멘티"} · P${certification.project} ${certification.step}일차`;
   context.textContent = `${mentee?.role || "현재 상태 미확인"} · 목표: ${mentee?.goal || "미확인"}`;
   $("#preview-nickname").textContent = mentee?.nickname || "멘티";
+  $("#feedback-source-content").textContent = certification.content || "등록된 인증글 원문이 없습니다.";
+  $("#feedback-source-question").textContent = certification.question || "별도로 기록된 질문이 없습니다.";
+  $("#feedback-source-direction").textContent = certification.mentorDirection || "별도로 지정한 피드백 방향이 없습니다.";
+  const imageContainer = $("#feedback-source-images");
+  imageContainer.replaceChildren();
+  (certification.images || []).forEach((record, index) => {
+    const link = document.createElement("a");
+    link.href = record.url;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    const image = document.createElement("img");
+    image.src = record.url;
+    image.alt = `${mentee?.nickname || "멘티"} 작업 이미지 ${index + 1}`;
+    link.append(image);
+    imageContainer.append(link);
+  });
+  sourceDetail.hidden = false;
 
   if (loadContent) {
     const savedFeedback = state.feedbacks.find((feedback) => feedback.certificationId === certificationId);
@@ -712,6 +838,10 @@ function updateFeedbackPreview() {
   $("#preview-encouragement").textContent = values.encouragement || "지금의 시도를 다음 단계까지 잘 이어가 봅시다!";
 }
 
+function buildFeedbackText() {
+  return $("#comment-preview").innerText.trim();
+}
+
 function resetFeedbackForm() {
   fillFeedbackFields({});
   $$(".quality-check").forEach((check) => { check.checked = false; });
@@ -727,7 +857,7 @@ function updateQualityProgress() {
 }
 
 async function copyFeedback() {
-  const text = $("#comment-preview").innerText.trim();
+  const text = buildFeedbackText();
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -755,6 +885,61 @@ function editMentee(id) {
   openDialog("mentee-dialog", { preserveForm: true });
 }
 
+function renderCertificationImagePreviews() {
+  const container = $("#cert-image-previews");
+  container.replaceChildren();
+  selectedCertificationFiles.forEach((file, index) => {
+    const item = document.createElement("div");
+    item.className = "cert-image-preview";
+    const image = document.createElement("img");
+    image.src = URL.createObjectURL(file);
+    image.alt = `${file.name} 미리보기`;
+    image.addEventListener("load", () => URL.revokeObjectURL(image.src), { once: true });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.setAttribute("aria-label", `${file.name} 제거`);
+    remove.textContent = "×";
+    remove.addEventListener("click", () => {
+      selectedCertificationFiles.splice(index, 1);
+      renderCertificationImagePreviews();
+    });
+    item.append(image, remove);
+    container.append(item);
+  });
+}
+
+function renderExistingCertificationImages(images = []) {
+  const container = $("#cert-existing-images");
+  container.replaceChildren();
+  images.filter((image) => !removedCertificationImageIds.includes(image.id)).forEach((record) => {
+    const item = document.createElement("div");
+    item.className = "cert-image-preview";
+    const image = document.createElement("img");
+    image.src = record.url;
+    image.alt = record.fileName || "저장된 작업 이미지";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.setAttribute("aria-label", `${record.fileName || "이미지"} 제거`);
+    remove.textContent = "×";
+    remove.addEventListener("click", () => {
+      removedCertificationImageIds.push(record.id);
+      renderExistingCertificationImages(images);
+    });
+    item.append(image, remove);
+    container.append(item);
+  });
+}
+
+function addCertificationFiles(files) {
+  const incoming = [...files].filter((file) => file.type.startsWith("image/"));
+  const existing = getCertification($("#certification-id").value);
+  const retainedCount = (existing?.images || []).filter((image) => !removedCertificationImageIds.includes(image.id)).length;
+  const available = Math.max(0, 8 - retainedCount - selectedCertificationFiles.length);
+  selectedCertificationFiles.push(...incoming.slice(0, available));
+  if (incoming.length > available) showToast("인증글당 이미지는 최대 8장까지 등록할 수 있습니다.");
+  renderCertificationImagePreviews();
+}
+
 function editCertification(id) {
   const certification = getCertification(id);
   if (!certification) return;
@@ -766,14 +951,29 @@ function editCertification(id) {
   $("#cert-step").value = certification.step;
   $("#cert-title").value = certification.title;
   $("#cert-link").value = certification.link;
+  $("#cert-content").value = certification.content || "";
+  $("#cert-question").value = certification.question || "";
+  $("#cert-mentor-direction").value = certification.mentorDirection || "";
   $("#cert-note").value = certification.note;
+  selectedCertificationFiles = [];
+  removedCertificationImageIds = [];
+  renderCertificationImagePreviews();
+  renderExistingCertificationImages(certification.images || []);
   openDialog("certification-dialog", { preserveForm: true });
 }
 
-function deleteMentee(id) {
+async function deleteMentee(id) {
   const mentee = getMentee(id);
   if (!mentee || !confirm(`${mentee.nickname} 멘티와 연결된 인증글·피드백 기록을 모두 삭제할까요?`)) return;
   const certificationIds = state.certifications.filter((item) => item.menteeId === id).map((item) => item.id);
+  if (remoteStorageReady) {
+    try {
+      for (const certificationId of certificationIds) await requestJson(`/api/certifications/${encodeURIComponent(certificationId)}`, { method: "DELETE" });
+    } catch (error) {
+      showToast(error.message);
+      return;
+    }
+  }
   state.mentees = state.mentees.filter((item) => item.id !== id);
   state.certifications = state.certifications.filter((item) => item.menteeId !== id);
   state.feedbacks = state.feedbacks.filter((item) => item.menteeId !== id && !certificationIds.includes(item.certificationId));
@@ -784,14 +984,19 @@ function deleteMentee(id) {
   renderAll();
 }
 
-function deleteCertification(id) {
+async function deleteCertification(id) {
   const certification = getCertification(id);
   if (!certification || !confirm(`‘${certification.title}’ 인증글과 연결된 피드백을 삭제할까요?`)) return;
-  state.certifications = state.certifications.filter((item) => item.id !== id);
-  state.feedbacks = state.feedbacks.filter((item) => item.certificationId !== id);
-  removeDraft(id);
-  saveState("인증글을 삭제했습니다.");
-  renderAll();
+  try {
+    if (remoteStorageReady) await requestJson(`/api/certifications/${encodeURIComponent(id)}`, { method: "DELETE" });
+    state.certifications = state.certifications.filter((item) => item.id !== id);
+    state.feedbacks = state.feedbacks.filter((item) => item.certificationId !== id);
+    removeDraft(id);
+    saveState("인증글과 연결 이미지를 삭제했습니다.");
+    renderAll();
+  } catch (error) {
+    showToast(error.message);
+  }
 }
 
 function exportData() {
@@ -848,10 +1053,11 @@ function handleMenteeSubmit(event) {
   renderAll();
 }
 
-function handleCertificationSubmit(event) {
+async function handleCertificationSubmit(event) {
   event.preventDefault();
   const id = $("#certification-id").value;
   const existing = getCertification(id);
+  const submitButton = $("#certification-form button[type='submit']");
   const record = {
     id: id || uid("post"),
     menteeId: $("#cert-mentee").value,
@@ -860,21 +1066,45 @@ function handleCertificationSubmit(event) {
     step: Number($("#cert-step").value),
     title: $("#cert-title").value.trim(),
     link: $("#cert-link").value.trim(),
+    content: $("#cert-content").value.trim(),
+    question: $("#cert-question").value.trim(),
+    mentorDirection: $("#cert-mentor-direction").value.trim(),
     note: $("#cert-note").value.trim(),
     status: existing?.status || "pending",
+    images: existing?.images || [],
+    removeImageIds: removedCertificationImageIds,
     createdAt: existing?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
   if (!record.menteeId || !record.date || !record.title) return;
 
-  if (existing) state.certifications = state.certifications.map((item) => item.id === id ? record : item);
-  else state.certifications.push(record);
-  saveState(existing ? "인증글을 수정했습니다." : "새 인증글을 등록했습니다.");
-  closeDialog($("#certification-dialog"));
-  renderAll();
+  submitButton.disabled = true;
+  submitButton.textContent = "저장 중…";
+  try {
+    if (remoteStorageReady) {
+      const saved = await uploadCertificationRecord(record, selectedCertificationFiles);
+      const normalized = remoteRecordToLocal(saved);
+      if (existing) state.certifications = state.certifications.map((item) => item.id === id ? normalized : item);
+      else state.certifications.push(normalized);
+    } else {
+      const localRecord = { ...record, images: existing?.images || [] };
+      if (existing) state.certifications = state.certifications.map((item) => item.id === id ? localRecord : item);
+      else state.certifications.push(localRecord);
+    }
+    selectedCertificationFiles = [];
+    removedCertificationImageIds = [];
+    saveState(remoteStorageReady ? (existing ? "인증글을 서버에서 수정했습니다." : "인증글을 서버에 저장했습니다.") : "인증글을 기기에 임시 저장했습니다.");
+    closeDialog($("#certification-dialog"));
+    renderAll();
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "인증글 저장";
+  }
 }
 
-function handleFeedbackSubmit(event) {
+async function handleFeedbackSubmit(event) {
   event.preventDefault();
   const certificationId = $("#feedback-cert-select").value;
   const certification = getCertification(certificationId);
@@ -895,13 +1125,24 @@ function handleFeedbackSubmit(event) {
     updatedAt: new Date().toISOString(),
   };
 
-  if (existing) state.feedbacks = state.feedbacks.map((feedback) => feedback.id === existing.id ? record : feedback);
-  else state.feedbacks.push(record);
-  state.certifications = state.certifications.map((item) => item.id === certificationId ? { ...item, status: "done", updatedAt: new Date().toISOString() } : item);
-  removeDraft(certificationId);
-  saveState(existing ? "피드백을 수정했습니다." : "피드백을 저장하고 페이스체크에 반영했습니다.");
-  renderAll();
-  renderFeedbackOptions(certificationId);
+  try {
+    if (remoteStorageReady) {
+      await requestJson("/api/feedbacks", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...record, finalText: buildFeedbackText() }),
+      });
+    }
+    if (existing) state.feedbacks = state.feedbacks.map((feedback) => feedback.id === existing.id ? record : feedback);
+    else state.feedbacks.push(record);
+    state.certifications = state.certifications.map((item) => item.id === certificationId ? { ...item, status: "done", updatedAt: new Date().toISOString() } : item);
+    removeDraft(certificationId);
+    saveState(existing ? "피드백을 수정했습니다." : "피드백을 저장하고 페이스체크에 반영했습니다.");
+    renderAll();
+    renderFeedbackOptions(certificationId);
+  } catch (error) {
+    showToast(error.message);
+  }
 }
 
 function bindEvents() {
@@ -975,6 +1216,21 @@ function bindEvents() {
     populateCertificationMenteeSelect();
   });
 
+  $("#cert-images").addEventListener("change", (event) => {
+    addCertificationFiles(event.target.files || []);
+    event.target.value = "";
+  });
+  const dropzone = $("#cert-image-dropzone");
+  ["dragenter", "dragover"].forEach((type) => dropzone.addEventListener(type, (event) => {
+    event.preventDefault();
+    dropzone.classList.add("is-dragging");
+  }));
+  ["dragleave", "drop"].forEach((type) => dropzone.addEventListener(type, (event) => {
+    event.preventDefault();
+    dropzone.classList.remove("is-dragging");
+  }));
+  dropzone.addEventListener("drop", (event) => addCertificationFiles(event.dataTransfer?.files || []));
+
   $("#global-search").addEventListener("input", (event) => {
     navigate("certifications");
     $("#cert-search").value = event.target.value;
@@ -999,6 +1255,7 @@ function initialize() {
   updateQualityProgress();
   const initialView = location.hash.slice(1);
   navigate($(`[data-view="${initialView}"]`) ? initialView : "dashboard", false);
+  initializeRemoteStorage();
 }
 
 initialize();
