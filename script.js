@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = "dac100-oscar-mentor-desk-v1";
 const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
-const PARTICIPANT_PROFILE_VERSION = 3;
+const PARTICIPANT_PROFILE_VERSION = 4;
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
@@ -36,9 +36,7 @@ const breakPeriods = $$("#break-period-data [data-start]").map((period) => ({
 const participantProfiles = $$("#participant-seed-data [data-seed-id]").map((participant) => ({
   id: participant.dataset.seedId,
   nickname: participant.dataset.nickname,
-  background: participant.dataset.background,
   role: participant.dataset.role,
-  tools: participant.dataset.tools,
   goal: participant.dataset.goal,
   concern: participant.dataset.concern,
   intro: $(".participant-intro", participant).content.textContent.trim(),
@@ -70,7 +68,8 @@ function normalizeState(saved) {
         )),
       ]
     : saved.mentees;
-  const normalized = { ...defaultState(), ...saved, mentees: migratedMentees };
+  const cleanedMentees = migratedMentees.map(({ background, tools, ...mentee }) => mentee);
+  const normalized = { ...defaultState(), ...saved, mentees: cleanedMentees };
   const hasSavedAssignments = saved.assignments && typeof saved.assignments === "object";
   [...projectData.keys()].forEach((project) => {
     const assigned = hasSavedAssignments && Array.isArray(saved.assignments[project])
@@ -170,10 +169,6 @@ function getCertification(id) {
 function getAssignedMentees(project) {
   const assignedIds = state.assignments?.[String(project)] || [];
   return assignedIds.map(getMentee).filter(Boolean);
-}
-
-function getBackgroundLabel(value) {
-  return $(`#mentee-background option[value="${value}"]`)?.textContent || "미확인";
 }
 
 function getPhase(step) {
@@ -348,7 +343,7 @@ function renderMentees() {
   const template = $("#mentee-card-template");
   const query = $("#mentee-search").value.trim().toLowerCase();
   const filtered = [...state.mentees]
-    .filter((mentee) => [mentee.nickname, mentee.role, mentee.tools, mentee.goal].join(" ").toLowerCase().includes(query))
+    .filter((mentee) => [mentee.nickname, mentee.role, mentee.goal, mentee.concern].join(" ").toLowerCase().includes(query))
     .sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
 
   grid.replaceChildren();
@@ -373,21 +368,14 @@ function renderMentees() {
     card.dataset.id = mentee.id;
     $(".mentee-avatar", card).textContent = initials(mentee.nickname);
     $(".mentee-identity h2", card).textContent = mentee.nickname;
-    $(".background-badge", card).textContent = getBackgroundLabel(mentee.background);
     $(".mentee-role", card).textContent = mentee.role || "현재 상태 미확인";
     $(".mentee-goal", card).textContent = mentee.goal || "미확인";
-    $(".mentee-tools", card).textContent = mentee.tools || "미확인";
     $(".mentee-concern", card).textContent = mentee.concern || "미확인";
     $(".mentee-intro-detail p", card).textContent = mentee.intro || "등록된 자기소개 원문이 없습니다.";
     grid.append(card);
   });
 
-  const majorCount = state.mentees.filter((mentee) => mentee.background === "major").length;
-  const nonmajorCount = state.mentees.filter((mentee) => mentee.background === "nonmajor").length;
   $("#mentee-total-count").textContent = `${state.mentees.length}명`;
-  $("#mentee-major-count").textContent = `${majorCount}명`;
-  $("#mentee-nonmajor-count").textContent = `${nonmajorCount}명`;
-  $("#mentee-unknown-count").textContent = `${state.mentees.length - majorCount - nonmajorCount}명`;
 }
 
 function renderAssignments() {
@@ -413,7 +401,7 @@ function renderAssignments() {
     checkbox.checked = assignedIds.has(mentee.id);
     $(".assignment-avatar", item).textContent = initials(mentee.nickname);
     $(".assignment-person strong", item).textContent = mentee.nickname;
-    $(".assignment-person small", item).textContent = `${getBackgroundLabel(mentee.background)} · ${mentee.role || "현재 상태 미확인"}`;
+    $(".assignment-person small", item).textContent = mentee.role || "현재 상태 미확인";
     list.append(item);
   });
   updateAssignmentSelectionCount();
@@ -700,7 +688,7 @@ function updateFeedbackContext(loadContent = true) {
   const mentee = getMentee(certification.menteeId);
   avatar.textContent = initials(mentee?.nickname);
   name.textContent = `${mentee?.nickname || "삭제된 멘티"} · P${certification.project} ${certification.step}일차`;
-  context.textContent = `${getBackgroundLabel(mentee?.background || "unknown")} · ${mentee?.role || "현재 상태 미확인"} · 목표: ${mentee?.goal || "미확인"}`;
+  context.textContent = `${mentee?.role || "현재 상태 미확인"} · 목표: ${mentee?.goal || "미확인"}`;
   $("#preview-nickname").textContent = mentee?.nickname || "멘티";
 
   if (loadContent) {
@@ -757,9 +745,7 @@ function editMentee(id) {
   if (!mentee) return;
   $("#mentee-id").value = mentee.id;
   $("#mentee-nickname").value = mentee.nickname;
-  $("#mentee-background").value = mentee.background;
   $("#mentee-role").value = mentee.role;
-  $("#mentee-tools").value = mentee.tools;
   $("#mentee-goal").value = mentee.goal;
   $("#mentee-concern").value = mentee.concern;
   $("#mentee-intro").value = mentee.intro;
@@ -843,9 +829,7 @@ function handleMenteeSubmit(event) {
   const record = {
     id: id || uid("mentee"),
     nickname: $("#mentee-nickname").value.trim(),
-    background: $("#mentee-background").value,
     role: $("#mentee-role").value.trim(),
-    tools: $("#mentee-tools").value.trim(),
     goal: $("#mentee-goal").value.trim(),
     concern: $("#mentee-concern").value.trim(),
     intro: $("#mentee-intro").value.trim(),

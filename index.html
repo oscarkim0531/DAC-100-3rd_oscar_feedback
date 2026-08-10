@@ -288,11 +288,9 @@
               <button class="button button-primary" type="button" data-open-dialog="mentee-dialog">+ 멘티 등록</button>
             </div>
 
-            <div class="mentee-summary-grid">
-              <article><span>전체 프로필</span><strong id="mentee-total-count">0명</strong><small>프로젝트 전체 멘티 기록</small></article>
-              <article><span>전공자</span><strong id="mentee-major-count">0명</strong><small>디자인 전공</small></article>
-              <article><span>비전공자</span><strong id="mentee-nonmajor-count">0명</strong><small>설명이 필요한 용어 확인</small></article>
-              <article><span>정보 확인 필요</span><strong id="mentee-unknown-count">0명</strong><small>자기소개 보완 대상</small></article>
+            <div class="profile-summary-card panel">
+              <div><span>전체 참여자 프로필</span><small>프로젝트별 담당 여부와 관계없이 자기소개를 관리합니다.</small></div>
+              <strong id="mentee-total-count">0명</strong>
             </div>
 
             <section class="assignment-panel panel" aria-labelledby="assignment-title">
@@ -328,7 +326,7 @@
             </section>
 
             <div class="toolbar panel mentee-toolbar">
-              <label class="field search-field"><span>멘티 검색</span><input id="mentee-search" type="search" placeholder="닉네임, 목표, 사용 도구 검색" /></label>
+              <label class="field search-field"><span>멘티 검색</span><input id="mentee-search" type="search" placeholder="닉네임, 현재 상태, 목표 검색" /></label>
               <p>닉네임을 선택하면 상세 자기소개를 확인하고 수정할 수 있습니다.</p>
             </div>
 
@@ -354,7 +352,7 @@
                 <div class="form-section context-section">
                   <div class="section-number">01</div>
                   <div class="section-content">
-                    <div class="form-section-heading"><div><h2>피드백 대상 선택</h2><p>등록된 인증글과 멘티의 배경을 연결합니다.</p></div></div>
+                    <div class="form-section-heading"><div><h2>피드백 대상 선택</h2><p>등록된 인증글과 멘티의 자기소개를 연결합니다.</p></div></div>
                     <label class="field full-field"><span>인증글</span><select id="feedback-cert-select" required><option value="">피드백할 인증글을 선택하세요</option></select></label>
                     <div class="context-card" id="feedback-context-card">
                       <div class="context-avatar">?</div>
@@ -508,11 +506,20 @@
 
     <section id="participant-seed-data" hidden aria-hidden="true">
       <article
+        data-seed-id="mentee-yellow"
+        data-nickname="옐로"
+        data-role="디자인을 처음 배우는 입문자"
+        data-goal="100일 동안 꾸준히 디자인을 공부하고 첫걸음을 떼기"
+        data-concern="디자인을 어떻게 시작해야 할지와 공부를 통해 결과를 만들 수 있을지에 대한 막막함"
+        data-updated="2026-08-10T00:00:00+09:00"
+      >
+        <template class="participant-intro">안녕하세요 3기 참가자 디자인 왕초보 옐로입니다! 디자인에 관심이 많은데, 처음 시작도 어렵고 과연 공부해서 무언갈 이룰 수 있을까 막막만 하다가 이번에 공부를 해보자 마음먹게 되었네요! 100일동안 열심히 공부해보겠습니당</template>
+      </article>
+
+      <article
         data-seed-id="mentee-paulina"
         data-nickname="파울리나"
-        data-background="nonmajor"
         data-role="미디어커뮤니케이션 전공 · 한국어 학습 중"
-        data-tools=""
         data-goal="한국·아시아 디자인을 배우고 늦은 진도 따라잡기"
         data-concern="한국어로 제공되는 내용의 이해와 늦은 진도를 따라잡는 것"
         data-updated="2026-08-09T00:00:00+09:00"
@@ -527,16 +534,14 @@
       <article
         data-seed-id="mentee-hwi"
         data-nickname="휘"
-        data-background="nonmajor"
         data-role="디자인 취업 준비 · DAC100 재참여"
-        data-tools=""
         data-goal="실력을 높이고 성장해 취업으로 연결하기"
         data-concern="취업 시장에서의 경험 후 느끼는 실력·성장에 대한 부담"
         data-updated="2026-08-09T00:00:00+09:00"
       >
         <template class="participant-intro">안녕하세요. 3기 참가자 휘 입니다.
 어쩌다보니 1기중반부터 독학으로 공부하며 3기까지 달려가게 되었네요..ㅎ
-지식이 많이 부족했던 비전공자 시절에 취업을 위해서 뛰어들었던 DAC100 챌린지였는데 아직 실력이 부족해 취업시장에서 쓴 맛을 봤지만.. 여태꺼 해온것처럼 꾸준히 하다 보면 좋은 결과가 있을거라고 믿고 다시 한 번 도전해보려 합니다.(인고의 시간을 거치면 어떻게든 되겠죠..?)
+지식이 많이 부족했던 비전공자 시절에 취업을 위해서 뛰어들었던 DAC100 챌린지였는데 아직 실력이 부족해 취업시장에서 쓴 맛을 봤지만.. 여태껏 해온것처럼 꾸준히 하다 보면 좋은 결과가 있을거라고 믿고 다시 한 번 도전해보려 합니다.(인고의 시간을 거치면 어떻게든 되겠죠..?)
 뭐 이번에도 쉽진 않겠지만.. 최대한 열심히 노력해서 제 자신이 성장하는 시간이 되었으면 좋겠어요!(취업을 위한 올해의 마지막 도전이라고 생각하고 열심히 해봐야겠어요..ㅠㅠ)
 DA여러분 동기분들 선배길잡이 분들 잘 부탁드립니다!!</template>
       </article>
@@ -549,9 +554,7 @@ DA여러분 동기분들 선배길잡이 분들 잘 부탁드립니다!!</templa
         <div class="dialog-body">
           <div class="form-grid two-columns">
             <label class="field"><span>닉네임 *</span><input id="mentee-nickname" type="text" required placeholder="활동 닉네임" /></label>
-            <label class="field"><span>디자인 배경</span><select id="mentee-background"><option value="unknown">미확인</option><option value="major">디자인 전공</option><option value="nonmajor">비전공</option></select></label>
             <label class="field"><span>현재 상태·직무</span><input id="mentee-role" type="text" placeholder="예: 취업 준비생, 마케터" /></label>
-            <label class="field"><span>사용 가능한 도구</span><input id="mentee-tools" type="text" placeholder="예: Photoshop, Illustrator" /></label>
           </div>
           <label class="field full-field"><span>참여 목표</span><textarea id="mentee-goal" rows="2" placeholder="100일 동안 이루고 싶은 목표"></textarea></label>
           <label class="field full-field"><span>현재 고민·필요한 도움</span><textarea id="mentee-concern" rows="2" placeholder="피드백에서 특히 살펴볼 부분"></textarea></label>
@@ -583,9 +586,9 @@ DA여러분 동기분들 선배길잡이 분들 잘 부탁드립니다!!</templa
     <template id="mentee-card-template">
       <article class="mentee-card">
         <div class="mentee-card-header"><div class="mentee-avatar"></div><div class="mentee-card-actions"><button type="button" data-action="edit">수정</button><button type="button" data-action="delete">삭제</button></div></div>
-        <div class="mentee-identity"><h2></h2><span class="background-badge"></span></div>
+        <div class="mentee-identity"><h2></h2></div>
         <p class="mentee-role"></p>
-        <dl><div><dt>참여 목표</dt><dd class="mentee-goal"></dd></div><div><dt>사용 도구</dt><dd class="mentee-tools"></dd></div><div><dt>현재 고민</dt><dd class="mentee-concern"></dd></div></dl>
+        <dl><div><dt>참여 목표</dt><dd class="mentee-goal"></dd></div><div><dt>현재 고민</dt><dd class="mentee-concern"></dd></div></dl>
         <button class="card-link" type="button" data-action="details">자기소개 자세히 보기 <span>↗</span></button>
         <div class="mentee-intro-detail" hidden><p></p></div>
       </article>
