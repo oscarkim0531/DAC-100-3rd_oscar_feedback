@@ -76,10 +76,10 @@
         <div class="sidebar-rule-card">
           <p class="eyebrow">PACE CHECK RULE</p>
           <strong>프로젝트마다 3번</strong>
-          <div class="rule-dots" aria-label="전반부, 7일차, 후반부">
-            <span>전</span><span>7</span><span>후</span>
+          <div class="rule-dots" aria-label="전반부, 프로젝트별 중간점검 스텝, 후반부">
+            <span>전</span><span>중</span><span>후</span>
           </div>
-          <p>1~6일차 1회 · 7일차 필수 · 8~14일차 1회</p>
+          <p>전반부 1회 · 프로젝트별 중간점검 필수 · 후반부 1회</p>
         </div>
 
         <div class="sidebar-actions">
@@ -178,7 +178,7 @@
               <article class="metric-card">
                 <div class="metric-head"><span>페이스체크 충족률</span><span class="metric-index">04</span></div>
                 <strong><span id="metric-pace-rate">0</span><small>%</small></strong>
-                <p>전반부 · 7일차 · 후반부 기준</p>
+                <p>전반부 · 프로젝트별 중간점검 · 후반부 기준</p>
               </article>
             </div>
 
@@ -240,7 +240,7 @@
               </div>
               <div class="pace-table-wrap">
                 <table class="pace-table">
-                  <thead><tr><th>멘티</th><th>1~6일차</th><th>7일차 필수</th><th>8~14일차</th><th>진행 상태</th><th>다음 액션</th></tr></thead>
+                  <thead><tr><th>멘티</th><th id="pace-early-heading">전반부</th><th id="pace-mid-heading">중간점검 필수</th><th id="pace-late-heading">후반부</th><th>진행 상태</th><th>다음 액션</th></tr></thead>
                   <tbody id="pace-table-body">
                     <tr class="empty-table-row"><td colspan="6">프로젝트 담당 멘티를 배정하면 페이스체크 현황이 표시됩니다.</td></tr>
                   </tbody>
@@ -454,39 +454,60 @@
             </section>
 
             <div class="project-card-grid" id="project-schedule-data">
-              <article class="project-card p1" data-project="1" data-start="2026-08-13" data-end="2026-08-27" data-checkpoint="2026-08-19" data-title="콘텐츠 카드뉴스" data-client="리셋정형외과">
+              <article class="project-card p1" data-project="1" data-start="2026-08-13" data-end="2026-08-27" data-checkpoint="2026-08-20" data-checkpoint-step="8" data-checkpoint-title="중간 점검" data-title="콘텐츠 카드뉴스" data-client="리셋정형외과">
                 <div class="project-card-top"><span>PROJECT 01</span><span>08.13 — 08.27</span></div><h2>콘텐츠 카드뉴스</h2><p>리셋정형외과</p>
-                <div class="checkpoint-line"><span><i></i>전반부 08.13—18</span><span class="is-required"><i></i>7일차 08.19</span><span><i></i>후반부 08.20—26</span></div>
+                <div class="checkpoint-line"><span><i></i>전반부 08.13—19</span><span class="is-required"><i></i>STEP 08 · 08.20</span><span><i></i>후반부 08.21—26</span></div>
+                <details class="step-plan"><summary><span>워크북 스텝 15개</span><strong>펼쳐보기</strong></summary><ol>
+                  <li><b>01</b>SNS 콘텐츠의 특징 알아보기</li><li><b>02</b>디자인 키워드 정리하기</li><li><b>03</b>새 문서 만들기</li><li><b>04</b>색상 팔레트 만들기</li><li><b>05</b>폰트 고르기</li><li><b>06</b>기존 페이지 만들기 (1)</li><li><b>07</b>소스 이미지 수정하기</li><li class="is-checkpoint"><b>08</b>중간 점검</li><li><b>09</b>표지 수정하기</li><li><b>10</b>기존 페이지 만들기 (2)</li><li><b>11</b>템플릿 복사하기</li><li><b>12</b>마지막 페이지 만들기</li><li><b>13</b>모바일 환경에서 확인하기</li><li><b>14</b>최종 파일 내보내기</li><li><b>15</b>마무리</li>
+                </ol></details>
                 <footer><span>15일차 · 08.27</span><strong>멘토 최소 횟수 제외</strong></footer>
               </article>
-              <article class="project-card p2" data-project="2" data-start="2026-08-28" data-end="2026-09-11" data-checkpoint="2026-09-03" data-title="프로모션 포스터" data-client="Cherrychain">
+              <article class="project-card p2" data-project="2" data-start="2026-08-28" data-end="2026-09-11" data-checkpoint="2026-09-05" data-checkpoint-step="9" data-checkpoint-title="중간 점검" data-title="프로모션 포스터" data-client="Cherrychain">
                 <div class="project-card-top"><span>PROJECT 02</span><span>08.28 — 09.11</span></div><h2>프로모션 포스터</h2><p>Cherrychain</p>
-                <div class="checkpoint-line"><span><i></i>전반부 08.28—09.02</span><span class="is-required"><i></i>7일차 09.03</span><span><i></i>후반부 09.04—10</span></div>
+                <div class="checkpoint-line"><span><i></i>전반부 08.28—09.04</span><span class="is-required"><i></i>STEP 09 · 09.05</span><span><i></i>후반부 09.06—10</span></div>
+                <details class="step-plan"><summary><span>워크북 스텝 15개</span><strong>펼쳐보기</strong></summary><ol>
+                  <li><b>01</b>새 문서 만들기</li><li><b>02</b>레퍼런스 수집 &amp; 스타일 분석</li><li><b>03</b>무드보드 만들기</li><li><b>04</b>개체 누끼따기</li><li><b>05</b>그리드로 배경 연출하기</li><li><b>06</b>타이포그래피 스킬</li><li><b>07</b>타이틀 강조하기</li><li><b>08</b>블록 렌즈 효과 입히기</li><li class="is-checkpoint"><b>09</b>중간 점검</li><li><b>10</b>채널 효과 적용하기</li><li><b>11</b>이미지 통일감 높이기</li><li><b>12</b>베리에이션 (1): SNS 게시물</li><li><b>13</b>베리에이션 (2): 제품 소개 카드</li><li><b>14</b>베리에이션 통일성 점검하기</li><li><b>15</b>마무리</li>
+                </ol></details>
                 <footer><span>15일차 · 09.11</span><strong>멘토 최소 횟수 제외</strong></footer>
               </article>
-              <article class="project-card p3" data-project="3" data-start="2026-09-12" data-end="2026-09-30" data-checkpoint="2026-09-18" data-title="브랜드 로고" data-client="페이지 소사이어티">
+              <article class="project-card p3" data-project="3" data-start="2026-09-12" data-end="2026-09-30" data-checkpoint="2026-09-19" data-checkpoint-step="8" data-checkpoint-title="중간 점검" data-title="브랜드 로고" data-client="페이지 소사이어티">
                 <div class="project-card-top"><span>PROJECT 03</span><span>09.12 — 09.30</span></div><h2>브랜드 로고</h2><p>페이지 소사이어티</p>
-                <div class="checkpoint-line"><span><i></i>전반부 09.12—17</span><span class="is-required"><i></i>7일차 09.18</span><span><i></i>후반부 09.19—23 · 28—29</span></div>
+                <div class="checkpoint-line"><span><i></i>전반부 09.12—18</span><span class="is-required"><i></i>STEP 08 · 09.19</span><span><i></i>후반부 09.20—23 · 28—29</span></div>
+                <details class="step-plan"><summary><span>워크북 스텝 15개</span><strong>펼쳐보기</strong></summary><ol>
+                  <li><b>01</b>포토샵과 일러스트레이터 비교하기</li><li><b>02</b>레퍼런스 탐색과 콘셉트 설정</li><li><b>03</b>기본 도형 그리기</li><li><b>04</b>패스파인더 이해하기</li><li><b>05</b>레터링 기초 연습 (1)</li><li><b>06</b>레터링 기초 연습 (2)</li><li><b>07</b>심볼 로고 만들기</li><li class="is-checkpoint"><b>08</b>중간 점검</li><li><b>09</b>타입 로고 완성하기</li><li><b>10</b>심볼과 타입 조합하기</li><li><b>11</b>브랜드 색상 팔레트 만들기</li><li><b>12</b>머그컵 디자인</li><li><b>13</b>생성형 AI로 목업 이미지 만들기</li><li><b>14</b>다양한 형식으로 내보내기</li><li><b>15</b>마무리</li>
+                </ol></details>
                 <footer><span>추석 방학 09.24—27</span><strong>15일차 · 멘토 최소 횟수 제외</strong></footer>
               </article>
-              <article class="project-card p4" data-project="4" data-start="2026-10-01" data-end="2026-10-15" data-checkpoint="2026-10-07" data-title="아트 포스터" data-client="레터버드">
+              <article class="project-card p4" data-project="4" data-start="2026-10-01" data-end="2026-10-15" data-checkpoint="2026-10-09" data-checkpoint-step="9" data-checkpoint-title="중간 점검" data-title="아트 포스터" data-client="레터버드">
                 <div class="project-card-top"><span>PROJECT 04</span><span>10.01 — 10.15</span></div><h2>아트 포스터</h2><p>레터버드</p>
-                <div class="checkpoint-line"><span><i></i>전반부 10.01—06</span><span class="is-required"><i></i>7일차 10.07</span><span><i></i>후반부 10.08—14</span></div>
+                <div class="checkpoint-line"><span><i></i>전반부 10.01—08</span><span class="is-required"><i></i>STEP 09 · 10.09</span><span><i></i>후반부 10.10—14</span></div>
+                <details class="step-plan"><summary><span>워크북 스텝 15개</span><strong>펼쳐보기</strong></summary><ol>
+                  <li><b>01</b>레퍼런스 파악과 방향성 탐색</li><li><b>02</b>소스 탐색하기</li><li><b>03</b>그리드 레이아웃 구성하기</li><li><b>04</b>소스 보정하기</li><li><b>05</b>합성으로 소스 생성하기 (1)</li><li><b>06</b>합성으로 소스 생성하기 (2)</li><li><b>07</b>타이포그래피 응용</li><li><b>08</b>소스 이미지 배치하기</li><li class="is-checkpoint"><b>09</b>중간 점검</li><li><b>10</b>레이아웃 수정하기</li><li><b>11</b>레터링 디자인</li><li><b>12</b>텍스트에 질감 적용하기</li><li><b>13</b>인쇄 사양 정리하기</li><li><b>14</b>발주 파일 내보내기</li><li><b>15</b>마무리</li>
+                </ol></details>
                 <footer><span>15일차 · 10.15</span><strong>멘토 최소 횟수 제외</strong></footer>
               </article>
-              <article class="project-card p5" data-project="5" data-start="2026-10-16" data-end="2026-10-30" data-checkpoint="2026-10-22" data-title="브로셔 &amp; 배너" data-client="댕댕캠크닉">
+              <article class="project-card p5" data-project="5" data-start="2026-10-16" data-end="2026-10-30" data-checkpoint="2026-10-24" data-checkpoint-step="9" data-checkpoint-title="중간 점검" data-title="브로셔 &amp; 배너" data-client="댕댕캠크닉">
                 <div class="project-card-top"><span>PROJECT 05</span><span>10.16 — 10.30</span></div><h2>브로셔 &amp; 배너</h2><p>댕댕캠크닉</p>
-                <div class="checkpoint-line"><span><i></i>전반부 10.16—21</span><span class="is-required"><i></i>7일차 10.22</span><span><i></i>후반부 10.23—29</span></div>
+                <div class="checkpoint-line"><span><i></i>전반부 10.16—23</span><span class="is-required"><i></i>STEP 09 · 10.24</span><span><i></i>후반부 10.25—29</span></div>
+                <details class="step-plan"><summary><span>워크북 스텝 15개</span><strong>펼쳐보기</strong></summary><ol>
+                  <li><b>01</b>레퍼런스 분석하기</li><li><b>02</b>리플렛 구조 이해하기</li><li><b>03</b>정보 위계 설계하기</li><li><b>04</b>키비주얼 만들기</li><li><b>05</b>프로그램 소개 페이지 만들기</li><li><b>06</b>지도 그래픽 만들기 (1)</li><li><b>07</b>지도 그래픽 만들기 (2)</li><li><b>08</b>타임 테이블 만들기</li><li class="is-checkpoint"><b>09</b>중간 점검</li><li><b>10</b>실사 출력 알아보기</li><li><b>11</b>X배너와 현수막 디자인</li><li><b>12</b>실사 출력 전용 파일 만들기</li><li><b>13</b>작업물 통일성 점검하기</li><li><b>14</b>리플렛 발주 파일 내보내기</li><li><b>15</b>마무리</li>
+                </ol></details>
                 <footer><span>가을 방학 10.31—11.01</span><strong>15일차 · 멘토 최소 횟수 제외</strong></footer>
               </article>
-              <article class="project-card p6" data-project="6" data-start="2026-11-02" data-end="2026-11-16" data-checkpoint="2026-11-08" data-title="제품 패키지" data-client="블렌드앤브루">
+              <article class="project-card p6" data-project="6" data-start="2026-11-02" data-end="2026-11-16" data-checkpoint="2026-11-09" data-checkpoint-step="8" data-checkpoint-title="중간 점검" data-title="제품 패키지" data-client="블렌드앤브루">
                 <div class="project-card-top"><span>PROJECT 06</span><span>11.02 — 11.16</span></div><h2>제품 패키지</h2><p>블렌드앤브루</p>
-                <div class="checkpoint-line"><span><i></i>전반부 11.02—07</span><span class="is-required"><i></i>7일차 11.08</span><span><i></i>후반부 11.09—15</span></div>
+                <div class="checkpoint-line"><span><i></i>전반부 11.02—08</span><span class="is-required"><i></i>STEP 08 · 11.09</span><span><i></i>후반부 11.10—15</span></div>
+                <details class="step-plan"><summary><span>워크북 스텝 15개</span><strong>펼쳐보기</strong></summary><ol>
+                  <li><b>01</b>디자인 컨셉 기획하기</li><li><b>02</b>패키지 구조 이해하기</li><li><b>03</b>그레이디언트 그래픽 만들기</li><li><b>04</b>블렌드 그래픽 만들기</li><li><b>05</b>기하학 패턴 만들기</li><li><b>06</b>텍스트로만 디자인하기</li><li><b>07</b>제품 정보 배치하기</li><li class="is-checkpoint"><b>08</b>중간 점검</li><li><b>09</b>박스 디자인 (1): 외부</li><li><b>10</b>박스 디자인 (2): 내부</li><li><b>11</b>인쇄 후가공 알아보기</li><li><b>12</b>컨셉컷 디자인하기</li><li><b>13</b>작업 마무리하기</li><li><b>14</b>최종 파일 내보내기</li><li><b>15</b>마무리</li>
+                </ol></details>
                 <footer><span>15일차 · 11.16</span><strong>멘토 최소 횟수 제외</strong></footer>
               </article>
               <article class="project-card p7" data-project="7" data-start="2026-11-17" data-end="2026-11-26" data-checkpoint="" data-title="포트폴리오" data-client="개인 포트폴리오">
                 <div class="project-card-top"><span>PROJECT 07</span><span>11.17 — 11.26</span></div><h2>포트폴리오</h2><p>6개 프로젝트를 하나의 이야기로</p>
                 <div class="checkpoint-line portfolio-line"><span><i></i>구성과 선별</span><span><i></i>케이스 스터디</span><span><i></i>최종 정리</span></div>
+                <details class="step-plan"><summary><span>워크북 스텝 10개</span><strong>펼쳐보기</strong></summary><ol>
+                  <li><b>01</b>지난 여정 돌아보기</li><li><b>02</b>대표 작업물 선정하기</li><li><b>03</b>인디자인 특징 파악하기</li><li><b>04</b>순서와 레이아웃 계획하기</li><li><b>05</b>반복 페이지 만들기 (1)</li><li><b>06</b>반복 페이지 만들기 (2)</li><li><b>07</b>작업물 이미지 추가하기</li><li><b>08</b>표지&amp;소개 페이지 만들기</li><li><b>09</b>나의 첫 명함 만들기</li><li><b>10</b>잘 부탁드립니다! 디자이너 ___ 입니다.</li>
+                </ol></details>
                 <footer><span>10일 과정</span><strong>종료 · 11.26</strong></footer>
               </article>
             </div>
@@ -501,7 +522,7 @@
               <div class="rule-grid">
                 <article><span>01</span><strong>평가가 아닌 길잡이</strong><p>작업을 승인하거나 정답을 제시하지 않고, 스스로 다음 방향을 찾도록 돕습니다.</p></article>
                 <article><span>02</span><strong>프로젝트별 재배정</strong><p>담당 멘티는 프로젝트마다 달라지며 운영 균형에 따라 진행 중 조정될 수 있습니다.</p></article>
-                <article><span>03</span><strong>프로젝트당 최소 3회</strong><p>인증글 댓글로 전반부, 7일차 필수, 후반부 페이스를 모두 확인합니다.</p></article>
+                <article><span>03</span><strong>프로젝트당 최소 3회</strong><p>인증글 댓글로 전반부, 프로젝트별 필수 중간점검 스텝, 후반부 페이스를 모두 확인합니다.</p></article>
                 <article><span>04</span><strong>현실적인 다음 행동</strong><p>잘된 점과 보완점, 다음 단계에서 시도할 방법과 진행 페이스를 중심으로 의견을 남깁니다.</p></article>
                 <article><span>05</span><strong>질문 게시판 안내</strong><p>작업·운영 문의는 ‘선배님, 도와주세요’ 게시판에서 함께 방법을 찾습니다.</p></article>
                 <article><span>06</span><strong>전문 피드백 구분</strong><p>실무 풀커버의 수석 디자이너 1:1 피드백은 스텝 15 인증 후 별도로 진행됩니다.</p></article>

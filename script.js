@@ -28,6 +28,8 @@ const projectData = new Map(
       start: card.dataset.start,
       end: card.dataset.end,
       checkpoint: card.dataset.checkpoint,
+      checkpointStep: Number(card.dataset.checkpointStep || 0),
+      checkpointTitle: card.dataset.checkpointTitle || "",
     },
   ]),
 );
@@ -288,11 +290,13 @@ function getAssignedMentees(project) {
   return assignedIds.map(getMentee).filter(Boolean);
 }
 
-function getPhase(step) {
+function getPhase(projectNumber, step) {
   const number = Number(step);
-  if (number >= 1 && number <= 6) return "early";
-  if (number === 7) return "mid";
-  if (number >= 8 && number <= 14) return "late";
+  const checkpointStep = projectData.get(String(projectNumber))?.checkpointStep || 0;
+  if (!checkpointStep) return "final";
+  if (number >= 1 && number < checkpointStep) return "early";
+  if (number === checkpointStep) return "mid";
+  if (number > checkpointStep && number <= 14) return "late";
   return "final";
 }
 
@@ -354,7 +358,11 @@ function getTimelineStatus(dateValue) {
   }
   if (currentProject) {
     const step = activeStep(currentProject, dateValue);
-    const checkpointText = step < 7 ? `7일차 필수 점검 · ${formatDate(currentProject.checkpoint)}` : step === 7 ? "오늘 7일차 필수 점검" : `후반부 페이스체크 · ${formatDate(currentProject.end)} 전`;
+    const checkpointText = step < currentProject.checkpointStep
+      ? `STEP ${String(currentProject.checkpointStep).padStart(2, "0")} 필수 중간점검 · ${formatDate(currentProject.checkpoint)}`
+      : step === currentProject.checkpointStep
+        ? `오늘 STEP ${String(currentProject.checkpointStep).padStart(2, "0")} 필수 중간점검`
+        : `후반부 페이스체크 · ${formatDate(currentProject.end)} 전`;
     return {
       marker: `P${currentProject.number}`,
       phase: `${currentProject.title} · ${step}일차`,
@@ -670,7 +678,7 @@ function renderDashboard() {
     const phases = new Set(
       state.feedbacks
         .filter((feedback) => feedback.menteeId === mentee.id && feedback.project === activeProject)
-        .map((feedback) => getPhase(feedback.step))
+        .map((feedback) => getPhase(activeProject, feedback.step))
         .filter((phase) => phase !== "final"),
     );
     return sum + phases.size;
@@ -714,10 +722,15 @@ function renderDashboard() {
 
 function renderPaceBoard() {
   const project = $("#pace-project-filter").value;
+  const selectedProject = projectData.get(project);
+  const checkpointStep = selectedProject?.checkpointStep || 0;
   const tbody = $("#pace-table-body");
   const template = $("#pace-row-template");
   const assignedMentees = getAssignedMentees(project);
   tbody.replaceChildren();
+  $("#pace-early-heading").textContent = checkpointStep ? `STEP 01~${String(checkpointStep - 1).padStart(2, "0")}` : "전반부";
+  $("#pace-mid-heading").textContent = checkpointStep ? `STEP ${String(checkpointStep).padStart(2, "0")} 필수` : "중간점검 없음";
+  $("#pace-late-heading").textContent = checkpointStep ? `STEP ${String(checkpointStep + 1).padStart(2, "0")}~14` : "후반부";
 
   if (assignedMentees.length === 0) {
     const row = document.createElement("tr");
@@ -735,7 +748,7 @@ function renderPaceBoard() {
     const phases = new Set(
       state.feedbacks
         .filter((feedback) => feedback.menteeId === mentee.id && feedback.project === project)
-        .map((feedback) => getPhase(feedback.step)),
+        .map((feedback) => getPhase(project, feedback.step)),
     );
     const count = ["early", "mid", "late"].filter((phase) => phases.has(phase)).length;
     $(".table-avatar", row).textContent = initials(mentee.nickname);
