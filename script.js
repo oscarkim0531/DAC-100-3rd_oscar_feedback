@@ -5,7 +5,7 @@ const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
 const PARTICIPANT_PROFILE_VERSION = 10;
 const PROFILE_RENAMES = {
   "mentee-nickname-pending-01": "찌니",
-  "mentee-godori": "Lasgodori",
+  "mentee-godori": "고도리",
   "mentee-haru-kkeut": "하루 끝",
 };
 
