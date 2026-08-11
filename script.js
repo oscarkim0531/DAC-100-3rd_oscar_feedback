@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = "dac100-oscar-mentor-desk-v1";
 const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
-const PARTICIPANT_PROFILE_VERSION = 10;
+const PARTICIPANT_PROFILE_VERSION = 11;
 const PROFILE_RENAMES = {
   "mentee-nickname-pending-01": "찌니",
   "mentee-godori": "고도리",
