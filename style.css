@@ -2351,10 +2351,335 @@ main {
   aspect-ratio: 1;
 }
 
+.feedback-my-experience {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid #c9d9d1;
+  border-radius: 12px;
+  background: #f3f8f5;
+}
+
+.feedback-my-experience[hidden] {
+  display: none;
+}
+
+.feedback-my-experience span,
+.feedback-my-experience strong {
+  display: block;
+}
+
+.feedback-my-experience span {
+  color: #5f756b;
+  font-size: 10.5px;
+  font-weight: 850;
+}
+
+.feedback-my-experience strong {
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.feedback-my-experience p {
+  white-space: pre-wrap;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
 .dialog-save-hint {
   margin-right: auto;
   color: #85847d;
   font-size: 10.5px;
+}
+
+.my-posts-heading {
+  align-items: flex-end;
+}
+
+.my-posts-overview {
+  display: grid;
+  grid-template-columns: auto minmax(220px, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 24px;
+}
+
+.my-posts-overview > div:first-child span,
+.my-posts-overview > div:first-child strong {
+  display: block;
+}
+
+.my-posts-overview > div:first-child span {
+  margin-bottom: 5px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.my-posts-overview > div:first-child strong {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+
+.my-posts-overview > div:first-child small {
+  color: #77766f;
+  font-size: 12px;
+}
+
+.my-posts-overview > p {
+  max-width: 300px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.my-post-progress {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+
+.my-post-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transition: width 220ms ease;
+}
+
+.my-project-tabs {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 14px;
+  padding: 7px;
+}
+
+.my-project-tabs button {
+  min-height: 43px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #77766f;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.my-project-tabs button:hover {
+  background: #f4f4f1;
+  color: var(--ink);
+}
+
+.my-project-tabs button.is-active {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.my-step-section {
+  margin-top: 30px;
+}
+
+.my-step-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 14px;
+}
+
+.my-step-heading h2 {
+  margin-top: 6px;
+  font-size: 25px;
+  letter-spacing: -0.045em;
+}
+
+.my-step-heading div > p:last-child,
+.my-step-heading > span {
+  margin-top: 5px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.my-step-heading > span {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 750;
+}
+
+.my-step-list {
+  display: grid;
+  gap: 8px;
+}
+
+.my-step-block {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.my-step-block.is-checkpoint {
+  border-color: #c9d9d1;
+  background: #f8fbf9;
+}
+
+.my-step-block summary {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  padding: 14px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.my-step-block summary::-webkit-details-marker {
+  display: none;
+}
+
+.my-step-number {
+  color: #77766f;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+}
+
+.my-step-summary strong,
+.my-step-summary small {
+  display: block;
+}
+
+.my-step-summary strong {
+  font-size: 14px;
+  letter-spacing: -0.025em;
+}
+
+.my-step-summary small {
+  margin-top: 5px;
+  color: #85847d;
+  font-size: 11px;
+}
+
+.my-step-status {
+  min-width: 70px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: #77766f;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.my-step-block.is-complete .my-step-status {
+  background: var(--pastel-mint);
+  color: #405c50;
+}
+
+.my-step-content {
+  padding: 0 18px 18px;
+}
+
+.my-step-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 10px 10px;
+  background: #fafaf7;
+}
+
+.my-step-empty[hidden],
+.my-step-record[hidden] {
+  display: none;
+}
+
+.my-step-empty p {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.my-step-record {
+  display: grid;
+  gap: 15px;
+  padding: 20px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 10px 10px;
+  background: #fafaf7;
+}
+
+.my-step-meta,
+.my-step-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.my-step-meta {
+  color: #77766f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.my-step-record-title {
+  font-size: 18px;
+  letter-spacing: -0.035em;
+}
+
+.my-step-text span {
+  color: #77766f;
+  font-size: 10.5px;
+  font-weight: 850;
+}
+
+.my-step-text p {
+  margin-top: 5px;
+  white-space: pre-wrap;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.my-step-images {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.my-step-images:empty {
+  display: none;
+}
+
+.my-step-images a {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  aspect-ratio: 1;
+}
+
+.my-step-images img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.my-step-actions {
+  justify-content: flex-end;
+}
+
+.danger-text {
+  color: #9a5d58;
 }
 
 .form-grid.two-columns {
@@ -2615,6 +2940,54 @@ main {
 }
 
 @media (max-width: 720px) {
+  .my-posts-heading,
+  .my-step-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .my-posts-heading .button,
+  .my-step-heading > span {
+    width: 100%;
+  }
+
+  .my-posts-overview {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .my-project-tabs {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .my-step-block summary {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .my-step-status {
+    grid-column: 2;
+    width: fit-content;
+  }
+
+  .my-step-empty {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .my-step-empty .button {
+    width: 100%;
+  }
+
+  .my-step-content {
+    padding: 0 12px 12px;
+  }
+
+  .my-step-images {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .step-plan ol {
     grid-template-columns: 1fr;
   }

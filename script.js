@@ -30,6 +30,10 @@ const projectData = new Map(
       checkpoint: card.dataset.checkpoint,
       checkpointStep: Number(card.dataset.checkpointStep || 0),
       checkpointTitle: card.dataset.checkpointTitle || "",
+      steps: $$(".step-plan li", card).map((item, index) => ({
+        number: index + 1,
+        title: item.textContent.replace(/^\d+\s*/, "").trim(),
+      })),
     },
   ]),
 );
@@ -57,6 +61,9 @@ let toastTimer;
 let currentView = "dashboard";
 let selectedCertificationFiles = [];
 let removedCertificationImageIds = [];
+let selectedMyCertificationFiles = [];
+let removedMyCertificationImageIds = [];
+let selectedMyProject = "1";
 let remoteStorageReady = false;
 
 function defaultState() {
@@ -64,6 +71,7 @@ function defaultState() {
     version: PARTICIPANT_PROFILE_VERSION,
     mentees: participantProfiles.map((participant) => ({ ...participant })),
     certifications: [],
+    myCertifications: [],
     feedbacks: [],
     assignments: Object.fromEntries([...projectData.keys()].map((project) => [project, []])),
   };
@@ -89,7 +97,12 @@ function normalizeState(saved) {
       ]
     : syncedMentees;
   const cleanedMentees = migratedMentees.map(({ background, tools, ...mentee }) => mentee);
-  const normalized = { ...defaultState(), ...saved, mentees: cleanedMentees };
+  const normalized = {
+    ...defaultState(),
+    ...saved,
+    mentees: cleanedMentees,
+    myCertifications: Array.isArray(saved.myCertifications) ? saved.myCertifications : [],
+  };
   const hasSavedAssignments = saved.assignments && typeof saved.assignments === "object";
   [...projectData.keys()].forEach((project) => {
     const assigned = hasSavedAssignments && Array.isArray(saved.assignments[project])
@@ -165,6 +178,23 @@ function remoteFeedbackToLocal(record) {
   };
 }
 
+function remoteMyCertificationToLocal(record) {
+  return {
+    id: record.id,
+    date: record.date,
+    project: String(record.project),
+    step: Number(record.step),
+    title: record.title || "",
+    content: record.content || "",
+    learning: record.learning || "",
+    difficulty: record.difficulty || "",
+    note: record.note || "",
+    images: Array.isArray(record.images) ? record.images : [],
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  };
+}
+
 function certificationPayload(record) {
   const mentee = getMentee(record.menteeId) || {};
   return {
@@ -194,6 +224,14 @@ async function uploadCertificationRecord(record, files = []) {
   return result.records?.[0];
 }
 
+async function uploadMyCertificationRecord(record, files = []) {
+  const form = new FormData();
+  form.set("payload", JSON.stringify(record));
+  files.forEach((file) => form.append("images", file, file.name));
+  const result = await requestJson("/api/my-certifications", { method: "POST", body: form });
+  return result.record;
+}
+
 async function initializeRemoteStorage() {
   setServerStatus("서버 연결 확인 중");
   try {
@@ -206,6 +244,15 @@ async function initializeRemoteStorage() {
     }
     state.certifications = result.records.map(remoteRecordToLocal);
     state.feedbacks = result.records.map(remoteFeedbackToLocal).filter(Boolean);
+
+    let myResult = await requestJson("/api/my-certifications");
+    const remoteMyIds = new Set(myResult.records.map((record) => record.id));
+    const unsyncedMyRecords = state.myCertifications.filter((record) => !remoteMyIds.has(record.id));
+    if (unsyncedMyRecords.length > 0) {
+      for (const record of unsyncedMyRecords) await uploadMyCertificationRecord(record);
+      myResult = await requestJson("/api/my-certifications");
+    }
+    state.myCertifications = myResult.records.map(remoteMyCertificationToLocal);
     remoteStorageReady = true;
     saveState();
     setServerStatus("서버에 안전하게 저장", "connected");
@@ -283,6 +330,10 @@ function getMentee(id) {
 
 function getCertification(id) {
   return state.certifications.find((certification) => certification.id === id);
+}
+
+function getMyCertification(project, step) {
+  return state.myCertifications.find((record) => record.project === String(project) && record.step === Number(step));
 }
 
 function getAssignedMentees(project) {
@@ -394,6 +445,7 @@ function updateTodayStatus() {
   $("#program-progress-text").textContent = `${progress}%`;
   $("#program-progress-bar").style.width = `${progress}%`;
   $("#cert-date").value ||= today;
+  $("#my-cert-date").value ||= today;
 }
 
 function navigate(viewName, updateHash = true) {
@@ -462,6 +514,7 @@ function renderAll() {
   renderAssignments();
   populateCertificationMenteeSelect();
   renderCertifications();
+  renderMyCertifications();
   renderFeedbackOptions();
   renderDashboard();
   renderPaceBoard();
@@ -628,6 +681,160 @@ function renderCertifications() {
     $("[data-action='feedback']", row).textContent = certification.status === "done" ? "피드백 수정" : "피드백";
     tbody.append(row);
   });
+}
+
+function renderMyCertifications() {
+  const project = projectData.get(selectedMyProject) || projectData.get("1");
+  const records = state.myCertifications.filter((record) => record.project === project.number);
+  const totalSteps = [...projectData.values()].reduce((sum, item) => sum + item.steps.length, 0);
+  const completed = state.myCertifications.length;
+  $("#my-post-completed-count").textContent = String(completed);
+  $("#my-post-progress-bar").style.width = `${Math.min(100, Math.round((completed / totalSteps) * 100))}%`;
+  $$("[data-my-project]").forEach((button) => {
+    const active = button.dataset.myProject === project.number;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-selected", String(active));
+    const count = state.myCertifications.filter((record) => record.project === button.dataset.myProject).length;
+    button.title = `${count}개 스텝 기록 완료`;
+  });
+  $("#my-step-project-label").textContent = `PROJECT ${project.number.padStart(2, "0")}`;
+  $("#my-step-project-title").textContent = project.title;
+  $("#my-step-project-client").textContent = project.client;
+  $("#my-step-project-progress").textContent = `${records.length} / ${project.steps.length} 완료`;
+
+  const list = $("#my-step-list");
+  const template = $("#my-step-template");
+  list.replaceChildren();
+  project.steps.forEach((step) => {
+    const record = getMyCertification(project.number, step.number);
+    const block = template.content.firstElementChild.cloneNode(true);
+    block.dataset.project = project.number;
+    block.dataset.step = String(step.number);
+    if (record) block.dataset.id = record.id;
+    if (step.number === project.checkpointStep) block.classList.add("is-checkpoint");
+    if (record) block.classList.add("is-complete");
+    $(".my-step-number", block).textContent = `STEP ${String(step.number).padStart(2, "0")}`;
+    $(".my-step-summary strong", block).textContent = step.title;
+    $(".my-step-summary small", block).textContent = step.number === project.checkpointStep
+      ? "필수 중간점검 · 직접 작업하며 피드백 기준 정리"
+      : "작업 과정과 판단 기준 기록";
+    $(".my-step-status", block).textContent = record ? "기록 완료" : "미등록";
+    const empty = $(".my-step-empty", block);
+    const detail = $(".my-step-record", block);
+    if (record) {
+      empty.hidden = true;
+      detail.hidden = false;
+      $(".my-step-date", block).textContent = formatDate(record.date, { year: "numeric", month: "long", day: "numeric" });
+      const imageCount = record.images?.length || 0;
+      $(".my-step-image-count", block).textContent = imageCount ? `작업 이미지 ${imageCount}장` : "이미지 없음";
+      $(".my-step-record-title", block).textContent = record.title;
+      $(".my-step-record-content", block).textContent = record.content || "기록 없음";
+      $(".my-step-record-learning", block).textContent = record.learning || "기록 없음";
+      $(".my-step-record-difficulty", block).textContent = record.difficulty || "기록 없음";
+      const images = $(".my-step-images", block);
+      (record.images || []).forEach((imageRecord, index) => {
+        const link = document.createElement("a");
+        link.href = imageRecord.url;
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        const image = document.createElement("img");
+        image.src = imageRecord.url;
+        image.alt = `${record.title} 작업 이미지 ${index + 1}`;
+        link.append(image);
+        images.append(link);
+      });
+    }
+    list.append(block);
+  });
+}
+
+function populateMyStepSelect(projectNumber, preferredStep) {
+  const project = projectData.get(String(projectNumber)) || projectData.get("1");
+  const select = $("#my-cert-step");
+  select.replaceChildren();
+  project.steps.forEach((step) => {
+    const option = document.createElement("option");
+    option.value = String(step.number);
+    option.textContent = `STEP ${String(step.number).padStart(2, "0")} · ${step.title}`;
+    select.append(option);
+  });
+  select.value = String(preferredStep && preferredStep <= project.steps.length ? preferredStep : 1);
+}
+
+function renderMyCertificationImagePreviews() {
+  const container = $("#my-cert-image-previews");
+  container.replaceChildren();
+  selectedMyCertificationFiles.forEach((file, index) => {
+    const item = document.createElement("div");
+    item.className = "cert-image-preview";
+    const image = document.createElement("img");
+    image.src = URL.createObjectURL(file);
+    image.alt = `${file.name} 미리보기`;
+    image.addEventListener("load", () => URL.revokeObjectURL(image.src), { once: true });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.setAttribute("aria-label", `${file.name} 제거`);
+    remove.textContent = "×";
+    remove.addEventListener("click", () => {
+      selectedMyCertificationFiles.splice(index, 1);
+      renderMyCertificationImagePreviews();
+    });
+    item.append(image, remove);
+    container.append(item);
+  });
+}
+
+function renderExistingMyCertificationImages(images = []) {
+  const container = $("#my-cert-existing-images");
+  container.replaceChildren();
+  images.filter((image) => !removedMyCertificationImageIds.includes(image.id)).forEach((record) => {
+    const item = document.createElement("div");
+    item.className = "cert-image-preview";
+    const image = document.createElement("img");
+    image.src = record.url;
+    image.alt = record.fileName || "저장된 내 작업 이미지";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.setAttribute("aria-label", `${record.fileName || "이미지"} 제거`);
+    remove.textContent = "×";
+    remove.addEventListener("click", () => {
+      removedMyCertificationImageIds.push(record.id);
+      renderExistingMyCertificationImages(images);
+    });
+    item.append(image, remove);
+    container.append(item);
+  });
+}
+
+function addMyCertificationFiles(files) {
+  const incoming = [...files].filter((file) => file.type.startsWith("image/"));
+  const existing = state.myCertifications.find((record) => record.id === $("#my-certification-id").value);
+  const retainedCount = (existing?.images || []).filter((image) => !removedMyCertificationImageIds.includes(image.id)).length;
+  const available = Math.max(0, 8 - retainedCount - selectedMyCertificationFiles.length);
+  selectedMyCertificationFiles.push(...incoming.slice(0, available));
+  if (incoming.length > available) showToast("내 인증글당 이미지는 최대 8장까지 등록할 수 있습니다.");
+  renderMyCertificationImagePreviews();
+}
+
+function openMyCertificationDialog(projectNumber, stepNumber) {
+  const project = projectData.get(String(projectNumber)) || projectData.get(selectedMyProject);
+  const record = getMyCertification(project.number, stepNumber);
+  $("#my-certification-form").reset();
+  $("#my-certification-id").value = record?.id || "";
+  $("#my-cert-project").value = project.number;
+  populateMyStepSelect(project.number, stepNumber);
+  $("#my-cert-date").value = record?.date || localISO();
+  $("#my-cert-title").value = record?.title || `STEP ${String(stepNumber).padStart(2, "0")} · ${project.steps[stepNumber - 1]?.title || "작업 기록"}`;
+  $("#my-cert-content").value = record?.content || "";
+  $("#my-cert-learning").value = record?.learning || "";
+  $("#my-cert-difficulty").value = record?.difficulty || "";
+  $("#my-cert-note").value = record?.note || "";
+  $("#my-certification-dialog-title").textContent = record ? "내 인증글 수정" : "내 인증글 등록";
+  selectedMyCertificationFiles = [];
+  removedMyCertificationImageIds = [];
+  renderMyCertificationImagePreviews();
+  renderExistingMyCertificationImages(record?.images || []);
+  openDialog("my-certification-dialog", { preserveForm: true });
 }
 
 function renderFeedbackOptions(preferredId) {
@@ -812,6 +1019,7 @@ function updateFeedbackContext(loadContent = true) {
   const name = $("strong", card);
   const context = $("p", card);
   const sourceDetail = $("#feedback-source-detail");
+  const myExperience = $("#feedback-my-experience");
 
   if (!certification) {
     avatar.textContent = "?";
@@ -819,6 +1027,7 @@ function updateFeedbackContext(loadContent = true) {
     context.textContent = "멘티의 자기소개와 프로젝트 단계가 여기에 표시됩니다.";
     $("#preview-nickname").textContent = "멘티";
     sourceDetail.hidden = true;
+    myExperience.hidden = true;
     if (loadContent) fillFeedbackFields(loadDrafts().unselected || {});
     return;
   }
@@ -845,6 +1054,19 @@ function updateFeedbackContext(loadContent = true) {
     imageContainer.append(link);
   });
   sourceDetail.hidden = false;
+  const myRecord = getMyCertification(certification.project, certification.step);
+  if (myRecord) {
+    $("#feedback-my-experience-title").textContent = myRecord.title;
+    $("#feedback-my-experience-learning").textContent = myRecord.learning
+      ? `직접 해보며 알게 된 점: ${myRecord.learning}`
+      : "직접 해보며 알게 된 점은 아직 기록하지 않았습니다.";
+    $("#feedback-my-experience-difficulty").textContent = myRecord.difficulty
+      ? `막힌 부분과 참고사항: ${myRecord.difficulty}`
+      : "막힌 부분과 참고사항은 아직 기록하지 않았습니다.";
+    myExperience.hidden = false;
+  } else {
+    myExperience.hidden = true;
+  }
 
   if (loadContent) {
     const savedFeedback = state.feedbacks.find((feedback) => feedback.certificationId === certificationId);
@@ -1130,6 +1352,71 @@ async function handleCertificationSubmit(event) {
   }
 }
 
+async function handleMyCertificationSubmit(event) {
+  event.preventDefault();
+  const id = $("#my-certification-id").value;
+  const existing = state.myCertifications.find((item) => item.id === id);
+  const submitButton = $("#my-certification-form button[type='submit']");
+  const record = {
+    id: id || uid("my-post"),
+    date: $("#my-cert-date").value,
+    project: $("#my-cert-project").value,
+    step: Number($("#my-cert-step").value),
+    title: $("#my-cert-title").value.trim(),
+    content: $("#my-cert-content").value.trim(),
+    learning: $("#my-cert-learning").value.trim(),
+    difficulty: $("#my-cert-difficulty").value.trim(),
+    note: $("#my-cert-note").value.trim(),
+    images: existing?.images || [],
+    removeImageIds: removedMyCertificationImageIds,
+    createdAt: existing?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  if (!record.date || !record.title) return;
+  const duplicate = state.myCertifications.find((item) => item.project === record.project && item.step === record.step && item.id !== record.id);
+  if (duplicate) {
+    showToast("이 프로젝트·스텝에는 이미 인증글이 있습니다. 기존 기록을 수정해주세요.");
+    return;
+  }
+
+  submitButton.disabled = true;
+  submitButton.textContent = "저장 중…";
+  try {
+    let savedRecord;
+    if (remoteStorageReady) {
+      savedRecord = remoteMyCertificationToLocal(await uploadMyCertificationRecord(record, selectedMyCertificationFiles));
+    } else {
+      savedRecord = { ...record, images: existing?.images || [] };
+    }
+    if (existing) state.myCertifications = state.myCertifications.map((item) => item.id === existing.id ? savedRecord : item);
+    else state.myCertifications.push(savedRecord);
+    selectedMyProject = record.project;
+    selectedMyCertificationFiles = [];
+    removedMyCertificationImageIds = [];
+    saveState(remoteStorageReady ? "내 인증글을 서버에 저장했습니다." : "내 인증글을 기기에 임시 저장했습니다.");
+    closeDialog($("#my-certification-dialog"));
+    renderAll();
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "내 인증글 저장";
+  }
+}
+
+async function deleteMyCertification(id) {
+  const record = state.myCertifications.find((item) => item.id === id);
+  if (!record || !confirm(`‘${record.title}’ 내 인증글과 연결 이미지를 삭제할까요?`)) return;
+  try {
+    if (remoteStorageReady) await requestJson(`/api/my-certifications/${encodeURIComponent(id)}`, { method: "DELETE" });
+    state.myCertifications = state.myCertifications.filter((item) => item.id !== id);
+    saveState("내 인증글과 연결 이미지를 삭제했습니다.");
+    renderAll();
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
 async function handleFeedbackSubmit(event) {
   event.preventDefault();
   const certificationId = $("#feedback-cert-select").value;
@@ -1191,6 +1478,7 @@ function bindEvents() {
 
   $("#mentee-form").addEventListener("submit", handleMenteeSubmit);
   $("#certification-form").addEventListener("submit", handleCertificationSubmit);
+  $("#my-certification-form").addEventListener("submit", handleMyCertificationSubmit);
   $("#feedback-form").addEventListener("submit", handleFeedbackSubmit);
 
   $("#mentee-search").addEventListener("input", renderMentees);
@@ -1224,6 +1512,32 @@ function bindEvents() {
     if (action.dataset.action === "delete") deleteCertification(id);
   });
 
+  $("#my-project-tabs").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-my-project]");
+    if (!button) return;
+    selectedMyProject = button.dataset.myProject;
+    renderMyCertifications();
+  });
+  $("#my-step-list").addEventListener("click", (event) => {
+    const action = event.target.closest("[data-action]");
+    if (!action) return;
+    const block = action.closest(".my-step-block");
+    const project = block.dataset.project;
+    const step = Number(block.dataset.step);
+    if (action.dataset.action === "add-my-post" || action.dataset.action === "edit-my-post") openMyCertificationDialog(project, step);
+    if (action.dataset.action === "delete-my-post") deleteMyCertification(block.dataset.id);
+  });
+  $("#add-current-my-post").addEventListener("click", () => {
+    const today = localISO();
+    const currentProject = [...projectData.values()].find((project) => isBetween(today, project.start, project.end));
+    const project = currentProject || projectData.get(selectedMyProject);
+    const firstIncomplete = project.steps.find((step) => !getMyCertification(project.number, step.number));
+    const step = currentProject ? activeStep(project, today) : (firstIncomplete?.number || 1);
+    selectedMyProject = project.number;
+    renderMyCertifications();
+    openMyCertificationDialog(project.number, step);
+  });
+
   $("#feedback-cert-select").addEventListener("change", () => updateFeedbackContext(true));
   feedbackFieldIds.forEach((id) => {
     $(`#${id}`).addEventListener("input", () => {
@@ -1242,6 +1556,17 @@ function bindEvents() {
     populateCertificationMenteeSelect();
   });
 
+  $("#my-cert-project").addEventListener("change", (event) => {
+    populateMyStepSelect(event.target.value, 1);
+    const project = projectData.get(event.target.value);
+    $("#my-cert-title").value = `STEP 01 · ${project.steps[0]?.title || "작업 기록"}`;
+  });
+  $("#my-cert-step").addEventListener("change", (event) => {
+    const project = projectData.get($("#my-cert-project").value);
+    const step = Number(event.target.value);
+    $("#my-cert-title").value = `STEP ${String(step).padStart(2, "0")} · ${project.steps[step - 1]?.title || "작업 기록"}`;
+  });
+
   $("#cert-images").addEventListener("change", (event) => {
     addCertificationFiles(event.target.files || []);
     event.target.value = "";
@@ -1256,6 +1581,21 @@ function bindEvents() {
     dropzone.classList.remove("is-dragging");
   }));
   dropzone.addEventListener("drop", (event) => addCertificationFiles(event.dataTransfer?.files || []));
+
+  $("#my-cert-images").addEventListener("change", (event) => {
+    addMyCertificationFiles(event.target.files || []);
+    event.target.value = "";
+  });
+  const myDropzone = $("#my-cert-image-dropzone");
+  ["dragenter", "dragover"].forEach((type) => myDropzone.addEventListener(type, (event) => {
+    event.preventDefault();
+    myDropzone.classList.add("is-dragging");
+  }));
+  ["dragleave", "drop"].forEach((type) => myDropzone.addEventListener(type, (event) => {
+    event.preventDefault();
+    myDropzone.classList.remove("is-dragging");
+  }));
+  myDropzone.addEventListener("drop", (event) => addMyCertificationFiles(event.dataTransfer?.files || []));
 
   $("#global-search").addEventListener("input", (event) => {
     navigate("certifications");

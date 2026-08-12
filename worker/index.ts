@@ -103,6 +103,20 @@ interface FeedbackRow {
   updated_at: string;
 }
 
+interface MyCertificationRow {
+  id: string;
+  certification_date: string;
+  project: string;
+  step: number;
+  title: string;
+  post_content: string;
+  learning: string;
+  difficulty: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
+}
+
 let schemaReady: Promise<void> | null = null;
 
 function json(data: unknown, init: ResponseInit = {}) {
@@ -136,6 +150,35 @@ function imageDto(image: ImageRow, origin: string) {
     sortOrder: image.sort_order,
     caption: image.caption,
     url: `${origin}/api/certifications/${encodeURIComponent(image.certification_id)}/images/${encodeURIComponent(image.id)}`,
+  };
+}
+
+function myImageDto(image: ImageRow, origin: string) {
+  return {
+    id: image.id,
+    fileName: image.file_name,
+    contentType: image.content_type,
+    size: image.size_bytes,
+    sortOrder: image.sort_order,
+    caption: image.caption,
+    url: `${origin}/api/my-certifications/${encodeURIComponent(image.certification_id)}/images/${encodeURIComponent(image.id)}`,
+  };
+}
+
+function myCertificationDto(row: MyCertificationRow, images: ImageRow[], origin: string) {
+  return {
+    id: row.id,
+    date: row.certification_date,
+    project: row.project,
+    step: row.step,
+    title: row.title,
+    content: row.post_content,
+    learning: row.learning,
+    difficulty: row.difficulty,
+    note: row.note,
+    images: images.map((image) => myImageDto(image, origin)),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -296,6 +339,124 @@ async function saveCertification(request: Request, env: Env) {
   return listCertifications(followup, env);
 }
 
+async function listMyCertifications(request: Request, env: Env) {
+  await ensureSchema(env);
+  const url = new URL(request.url);
+  const project = cleanString(url.searchParams.get("project"), 2);
+  const rows = (await env.DB.prepare(
+    `SELECT * FROM my_certifications ${project ? "WHERE project = ?" : ""} ORDER BY CAST(project AS INTEGER), step`,
+  ).bind(...(project ? [project] : [])).all<MyCertificationRow>()).results || [];
+  const ids = rows.map((row) => row.id);
+  let images: ImageRow[] = [];
+  if (ids.length) {
+    const placeholders = ids.map(() => "?").join(",");
+    images = (await env.DB.prepare(
+      `SELECT * FROM my_certification_images WHERE certification_id IN (${placeholders}) ORDER BY certification_id, sort_order`,
+    ).bind(...ids).all<ImageRow>()).results || [];
+  }
+  const records = rows.map((row) => myCertificationDto(
+    row,
+    images.filter((image) => image.certification_id === row.id),
+    url.origin,
+  ));
+  return json({ records, count: records.length });
+}
+
+async function saveMyCertification(request: Request, env: Env) {
+  await ensureSchema(env);
+  const { payload, files } = await readPayload(request);
+  const id = cleanString(payload.id, 120) || `my-post-${crypto.randomUUID()}`;
+  if (!validId(id)) return json({ error: "올바르지 않은 내 인증글 ID입니다." }, { status: 400 });
+  const date = cleanString(payload.date, 10);
+  const project = cleanString(payload.project, 2);
+  const maxStep = project === "7" ? 10 : 15;
+  const step = Math.max(1, Math.min(maxStep, Number(payload.step) || 1));
+  const title = cleanString(payload.title, 300);
+  if (!date || !project || !title) return json({ error: "날짜, 프로젝트, 제목은 필수입니다." }, { status: 400 });
+  if (files.length > 8 || files.some((file) => file.size > 10 * 1024 * 1024 || !file.type.startsWith("image/"))) {
+    return json({ error: "이미지는 최대 8장, 장당 10MB 이하의 이미지 파일만 등록할 수 있습니다." }, { status: 400 });
+  }
+  const sameStep = await env.DB.prepare("SELECT id FROM my_certifications WHERE project = ? AND step = ? AND id != ?")
+    .bind(project, step, id).first<{ id: string }>();
+  if (sameStep) return json({ error: "이 프로젝트 스텝에는 이미 내 인증글이 있습니다. 기존 기록을 수정해주세요." }, { status: 409 });
+
+  const now = new Date().toISOString();
+  const existing = await env.DB.prepare("SELECT created_at FROM my_certifications WHERE id = ?").bind(id).first<{ created_at: string }>();
+  await env.DB.prepare(`INSERT INTO my_certifications (
+    id, certification_date, project, step, title, post_content, learning, difficulty, note, created_at, updated_at
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(id) DO UPDATE SET
+    certification_date = excluded.certification_date, project = excluded.project, step = excluded.step,
+    title = excluded.title, post_content = excluded.post_content, learning = excluded.learning,
+    difficulty = excluded.difficulty, note = excluded.note, updated_at = excluded.updated_at`).bind(
+      id, date, project, step, title, cleanString(payload.content, 50000), cleanString(payload.learning, 20000),
+      cleanString(payload.difficulty, 20000), cleanString(payload.note, 10000),
+      existing?.created_at || cleanString(payload.createdAt, 40) || now, now,
+    ).run();
+
+  const removeImageIds = Array.isArray(payload.removeImageIds)
+    ? payload.removeImageIds.map((value) => cleanString(value, 120)).filter(validId)
+    : [];
+  for (const imageId of removeImageIds) {
+    const image = await env.DB.prepare("SELECT storage_key FROM my_certification_images WHERE id = ? AND certification_id = ?")
+      .bind(imageId, id).first<{ storage_key: string }>();
+    if (image) {
+      await env.UPLOADS.delete(image.storage_key);
+      await env.DB.prepare("DELETE FROM my_certification_images WHERE id = ? AND certification_id = ?").bind(imageId, id).run();
+    }
+  }
+  const currentCount = await env.DB.prepare("SELECT COUNT(*) AS count FROM my_certification_images WHERE certification_id = ?")
+    .bind(id).first<{ count: number }>();
+  if ((currentCount?.count || 0) + files.length > 8) return json({ error: "인증글당 이미지는 최대 8장입니다." }, { status: 400 });
+  for (let index = 0; index < files.length; index += 1) {
+    const file = files[index];
+    const imageId = `my-image-${crypto.randomUUID()}`;
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "image";
+    const storageKey = `my-certifications/${id}/${imageId}-${safeName}`;
+    await env.UPLOADS.put(storageKey, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+    await env.DB.prepare(`INSERT INTO my_certification_images
+      (id, certification_id, storage_key, file_name, content_type, size_bytes, sort_order, caption, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+        imageId, id, storageKey, file.name.slice(0, 255), file.type, file.size,
+        (currentCount?.count || 0) + index, "", now,
+      ).run();
+  }
+  const followup = new Request(`${new URL(request.url).origin}/api/my-certifications?project=${encodeURIComponent(project)}`);
+  const response = await listMyCertifications(followup, env);
+  const result = await response.json() as { records: Array<{ id: string }> };
+  return json({ record: result.records.find((record) => record.id === id) });
+}
+
+async function deleteMyCertification(id: string, env: Env) {
+  await ensureSchema(env);
+  if (!validId(id)) return json({ error: "올바르지 않은 내 인증글 ID입니다." }, { status: 400 });
+  const images = (await env.DB.prepare("SELECT storage_key FROM my_certification_images WHERE certification_id = ?")
+    .bind(id).all<{ storage_key: string }>()).results || [];
+  await Promise.all(images.map((image) => env.UPLOADS.delete(image.storage_key)));
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM my_certification_images WHERE certification_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM my_certifications WHERE id = ?").bind(id),
+  ]);
+  return json({ ok: true });
+}
+
+async function serveMyImage(certificationId: string, imageId: string, env: Env) {
+  await ensureSchema(env);
+  const image = await env.DB.prepare("SELECT * FROM my_certification_images WHERE id = ? AND certification_id = ?")
+    .bind(imageId, certificationId).first<ImageRow>();
+  if (!image) return new Response("Not found", { status: 404 });
+  const object = await env.UPLOADS.get(image.storage_key);
+  if (!object) return new Response("Not found", { status: 404 });
+  return new Response(object.body, {
+    headers: {
+      "content-type": image.content_type || object.httpMetadata?.contentType || "application/octet-stream",
+      "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(image.file_name)}`,
+      "cache-control": "private, max-age=300",
+      etag: object.httpEtag,
+    },
+  });
+}
+
 async function deleteCertification(id: string, env: Env) {
   await ensureSchema(env);
   if (!validId(id)) return json({ error: "올바르지 않은 인증글 ID입니다." }, { status: 400 });
@@ -352,6 +513,12 @@ async function saveFeedback(request: Request, env: Env) {
 
 async function handleApi(request: Request, env: Env) {
   const url = new URL(request.url);
+  if (url.pathname === "/api/my-certifications" && request.method === "GET") return listMyCertifications(request, env);
+  if (url.pathname === "/api/my-certifications" && (request.method === "POST" || request.method === "PUT")) return saveMyCertification(request, env);
+  const myImageMatch = url.pathname.match(/^\/api\/my-certifications\/([^/]+)\/images\/([^/]+)$/);
+  if (myImageMatch && request.method === "GET") return serveMyImage(decodeURIComponent(myImageMatch[1]), decodeURIComponent(myImageMatch[2]), env);
+  const myCertificationMatch = url.pathname.match(/^\/api\/my-certifications\/([^/]+)$/);
+  if (myCertificationMatch && request.method === "DELETE") return deleteMyCertification(decodeURIComponent(myCertificationMatch[1]), env);
   if (url.pathname === "/api/certifications" && request.method === "GET") return listCertifications(request, env);
   if (url.pathname === "/api/certifications" && (request.method === "POST" || request.method === "PUT")) return saveCertification(request, env);
   if (url.pathname === "/api/feedbacks" && request.method === "POST") return saveFeedback(request, env);
