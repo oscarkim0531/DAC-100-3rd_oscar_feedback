@@ -2,13 +2,19 @@
 
 const STORAGE_KEY = "dac100-oscar-mentor-desk-v1";
 const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
-const PARTICIPANT_PROFILE_VERSION = 17;
+const PARTICIPANT_PROFILE_VERSION = 18;
 const PROFILE_RENAMES = {
   "mentee-nickname-pending-01": "찌니",
   "mentee-godori": "고도리",
   "mentee-haru-kkeut": "하루 끝",
   "mentee-roster-mingu": "이민구",
-  "mentee-roster-yebu": "왕초보예부",
+  "mentee-roster-yebu": "왕초보애부",
+  "mentee-roster-baker": "베이크",
+  "mentee-roster-daun": "다은",
+  "mentee-roster-ddongmongdieonni": "똥궁디언니",
+  "mentee-roster-longdi": "뭉디",
+  "mentee-roster-keurorong": "크르릉",
+  "mentee-roster-dadorol": "다도톨",
 };
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
