@@ -2274,6 +2274,37 @@ main {
   padding: 24px 25px;
 }
 
+.feedback-view-dialog {
+  width: min(680px, calc(100vw - 32px));
+}
+
+.feedback-view-context {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+
+.feedback-view-context span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.feedback-view-context strong {
+  font-size: 20px;
+}
+
+.feedback-view-content {
+  min-height: 190px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.85;
+}
+
 .page-heading-actions {
   display: flex;
   align-items: center;

@@ -190,6 +190,7 @@ function remoteFeedbackToLocal(record) {
     reason: feedback.reason || "",
     action: feedback.action || "",
     encouragement: feedback.encouragement || "",
+    finalText: feedback.finalText || "",
     createdAt: feedback.createdAt,
     updatedAt: feedback.updatedAt,
   };
@@ -695,7 +696,9 @@ function renderCertifications() {
     const status = $(".status-badge", row);
     status.textContent = certification.status === "done" ? "피드백 완료" : "피드백 대기";
     status.classList.add(certification.status === "done" ? "is-done" : "is-pending");
-    $("[data-action='feedback']", row).textContent = certification.status === "done" ? "피드백 수정" : "피드백";
+    const feedbackButton = $("[data-action='feedback']", row);
+    feedbackButton.textContent = certification.status === "done" ? "피드백 보기" : "피드백";
+    feedbackButton.dataset.action = certification.status === "done" ? "view-feedback" : "feedback";
     tbody.append(row);
   });
 }
@@ -999,6 +1002,49 @@ function startFeedback(certificationId) {
   renderFeedbackOptions(certificationId);
   $("#feedback-cert-select").value = certificationId;
   updateFeedbackContext(true);
+}
+
+let viewingFeedbackCertificationId = "";
+
+function getFinalFeedbackText(feedback) {
+  if (!feedback) return "";
+  return feedback.finalText || feedback.content || combineLegacyFeedback(feedback);
+}
+
+function openFeedbackView(certificationId) {
+  const certification = getCertification(certificationId);
+  const feedback = state.feedbacks.find((item) => item.certificationId === certificationId);
+  if (!certification || !feedback) {
+    showToast("저장된 피드백을 찾을 수 없습니다.");
+    return;
+  }
+  const mentee = getMentee(certification.menteeId);
+  viewingFeedbackCertificationId = certificationId;
+  $("#feedback-view-mentee").textContent = `${mentee?.nickname || "삭제된 멘티"}님`;
+  $("#feedback-view-project").textContent = `P${certification.project} · STEP ${String(certification.step).padStart(2, "0")} · ${certification.title}`;
+  $("#feedback-view-content").textContent = getFinalFeedbackText(feedback);
+  openDialog("feedback-view-dialog", { preserveForm: true });
+}
+
+async function copyViewedFeedback() {
+  const text = $("#feedback-view-content").innerText.trim();
+  if (!text) {
+    showToast("복사할 피드백이 없습니다.");
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.append(textarea);
+    textarea.select();
+    document.execCommand("copy");
+    textarea.remove();
+  }
+  showToast("완성된 피드백을 복사했습니다.");
 }
 
 const feedbackFieldIds = [
@@ -1446,6 +1492,7 @@ async function handleFeedbackSubmit(event) {
     reason: "",
     action: "",
     encouragement: "",
+    finalText: values.content,
     createdAt: existing?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -1520,8 +1567,16 @@ function bindEvents() {
     if (!action) return;
     const id = action.closest("tr").dataset.id;
     if (action.dataset.action === "feedback") startFeedback(id);
+    if (action.dataset.action === "view-feedback") openFeedbackView(id);
     if (action.dataset.action === "edit") editCertification(id);
     if (action.dataset.action === "delete") deleteCertification(id);
+  });
+
+  $("#feedback-view-copy").addEventListener("click", copyViewedFeedback);
+  $("#feedback-view-edit").addEventListener("click", () => {
+    const certificationId = viewingFeedbackCertificationId;
+    closeDialog($("#feedback-view-dialog"));
+    if (certificationId) startFeedback(certificationId);
   });
 
   $("#my-project-tabs").addEventListener("click", (event) => {
