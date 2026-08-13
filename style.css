@@ -1605,6 +1605,66 @@ main {
   align-items: flex-end;
 }
 
+.pace-method-panel {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.8fr) minmax(0, 1.7fr);
+  gap: 32px;
+  margin-bottom: 24px;
+  padding: 28px;
+}
+
+.pace-method-panel h2 {
+  margin: 6px 0 10px;
+  font-size: 1.4rem;
+}
+
+.pace-method-panel > div > p:last-child,
+.pace-method-list p {
+  color: var(--ink-soft);
+  line-height: 1.65;
+}
+
+.pace-method-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pace-method-list li {
+  display: flex;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.pace-method-list li > span {
+  flex: 0 0 auto;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.pace-method-list strong {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 0.98rem;
+}
+
+.pace-method-list p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.pace-method-list .is-checkpoint {
+  border-color: var(--line-dark);
+  background: var(--accent-soft);
+}
+
 .autosave-note {
   display: inline-flex;
   align-items: center;
@@ -2845,6 +2905,10 @@ main {
     grid-template-columns: minmax(0, 1fr) 320px;
   }
 
+  .pace-method-panel {
+    grid-template-columns: 1fr;
+  }
+
   .rule-grid {
     grid-template-columns: repeat(2, 1fr);
     row-gap: 20px;
@@ -2940,6 +3004,14 @@ main {
 }
 
 @media (max-width: 720px) {
+  .pace-method-panel {
+    padding: 22px 18px;
+  }
+
+  .pace-method-list {
+    grid-template-columns: 1fr;
+  }
+
   .my-posts-heading,
   .my-step-heading {
     align-items: stretch;

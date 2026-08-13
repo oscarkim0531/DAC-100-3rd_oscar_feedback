@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = "dac100-oscar-mentor-desk-v1";
 const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
-const PARTICIPANT_PROFILE_VERSION = 15;
+const PARTICIPANT_PROFILE_VERSION = 16;
 const PROFILE_RENAMES = {
   "mentee-nickname-pending-01": "찌니",
   "mentee-godori": "고도리",
@@ -57,6 +57,13 @@ const participantProfiles = $$("#participant-seed-data [data-seed-id]").map((par
   updatedAt: participant.dataset.updated,
 }));
 
+const assignmentSeeds = Object.fromEntries(
+  $$("#assignment-seed-data [data-project]").map((assignment) => [
+    assignment.dataset.project,
+    $$('[data-mentee-id]', assignment).map((mentee) => mentee.dataset.menteeId),
+  ]),
+);
+
 let state = loadState();
 let toastTimer;
 let currentView = "dashboard";
@@ -74,7 +81,7 @@ function defaultState() {
     certifications: [],
     myCertifications: [],
     feedbacks: [],
-    assignments: Object.fromEntries([...projectData.keys()].map((project) => [project, []])),
+    assignments: Object.fromEntries([...projectData.keys()].map((project) => [project, assignmentSeeds[project] || []])),
   };
 }
 
@@ -106,7 +113,9 @@ function normalizeState(saved) {
   };
   const hasSavedAssignments = saved.assignments && typeof saved.assignments === "object";
   [...projectData.keys()].forEach((project) => {
-    const assigned = hasSavedAssignments && Array.isArray(saved.assignments[project])
+    const assigned = needsParticipantMigration && assignmentSeeds[project]
+      ? assignmentSeeds[project]
+      : hasSavedAssignments && Array.isArray(saved.assignments[project])
       ? saved.assignments[project]
       : saved.certifications.filter((item) => item.project === project).map((item) => item.menteeId);
     normalized.assignments[project] = [...new Set(assigned)].filter((id) => normalized.mentees.some((mentee) => mentee.id === id));
