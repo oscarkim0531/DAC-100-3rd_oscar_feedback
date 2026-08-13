@@ -1835,6 +1835,19 @@ main {
   font-weight: 700;
 }
 
+.feedback-content-textarea {
+  min-height: 260px;
+  line-height: 1.75;
+  resize: vertical;
+}
+
+.preview-full-feedback {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.8;
+  color: var(--ink);
+}
+
 .quality-list {
   display: grid;
   gap: 2px;

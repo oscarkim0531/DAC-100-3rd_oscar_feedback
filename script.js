@@ -1002,29 +1002,25 @@ function startFeedback(certificationId) {
 }
 
 const feedbackFieldIds = [
-  "feedback-praise",
-  "feedback-priority",
-  "feedback-reason",
-  "feedback-action",
-  "feedback-encouragement",
+  "feedback-content",
 ];
+
+function combineLegacyFeedback(data = {}) {
+  if (data.content) return data.content;
+  return [data.praise, data.priority, data.reason, data.action, data.encouragement]
+    .map((value) => (value || "").trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
 
 function collectFeedbackFields() {
   return {
-    praise: $("#feedback-praise").value,
-    priority: $("#feedback-priority").value,
-    reason: $("#feedback-reason").value,
-    action: $("#feedback-action").value,
-    encouragement: $("#feedback-encouragement").value,
+    content: $("#feedback-content").value,
   };
 }
 
 function fillFeedbackFields(data = {}) {
-  $("#feedback-praise").value = data.praise || "";
-  $("#feedback-priority").value = data.priority || "";
-  $("#feedback-reason").value = data.reason || "";
-  $("#feedback-action").value = data.action || "";
-  $("#feedback-encouragement").value = data.encouragement || "";
+  $("#feedback-content").value = combineLegacyFeedback(data);
   updateFeedbackPreview();
 }
 
@@ -1042,7 +1038,6 @@ function updateFeedbackContext(loadContent = true) {
     avatar.textContent = "?";
     name.textContent = "인증글을 선택해주세요.";
     context.textContent = "멘티의 자기소개와 프로젝트 단계가 여기에 표시됩니다.";
-    $("#preview-nickname").textContent = "멘티";
     sourceDetail.hidden = true;
     myExperience.hidden = true;
     if (loadContent) fillFeedbackFields(loadDrafts().unselected || {});
@@ -1053,7 +1048,6 @@ function updateFeedbackContext(loadContent = true) {
   avatar.textContent = initials(mentee?.nickname);
   name.textContent = `${mentee?.nickname || "삭제된 멘티"} · P${certification.project} ${certification.step}일차`;
   context.textContent = `${mentee?.role || "현재 상태 미확인"} · 목표: ${mentee?.goal || "미확인"}`;
-  $("#preview-nickname").textContent = mentee?.nickname || "멘티";
   $("#feedback-source-content").textContent = certification.content || "등록된 인증글 원문이 없습니다.";
   $("#feedback-source-question").textContent = certification.question || "별도로 기록된 질문이 없습니다.";
   $("#feedback-source-direction").textContent = certification.mentorDirection || "별도로 지정한 피드백 방향이 없습니다.";
@@ -1096,11 +1090,7 @@ function updateFeedbackContext(loadContent = true) {
 
 function updateFeedbackPreview() {
   const values = collectFeedbackFields();
-  $("#preview-praise").textContent = values.praise || "구체적으로 잘된 점을 적으면 이곳에 표시됩니다.";
-  $("#preview-priority").textContent = values.priority || "가장 효과가 큰 수정 한두 가지를 안내해주세요.";
-  $("#preview-reason").textContent = values.reason || "왜 수정해야 하는지 설명하면 기준을 스스로 익힐 수 있어요.";
-  $("#preview-action").textContent = values.action || "바로 실행할 수 있는 순서를 남겨주세요.";
-  $("#preview-encouragement").textContent = values.encouragement || "지금의 시도를 다음 단계까지 잘 이어가 봅시다!";
+  $("#preview-feedback-content").textContent = values.content || "작성한 전체 피드백이 이곳에 그대로 표시됩니다.";
 }
 
 function buildFeedbackText() {
@@ -1450,7 +1440,12 @@ async function handleFeedbackSubmit(event) {
     menteeId: certification.menteeId,
     project: certification.project,
     step: certification.step,
-    ...values,
+    content: values.content,
+    praise: values.content,
+    priority: "",
+    reason: "",
+    action: "",
+    encouragement: "",
     createdAt: existing?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };

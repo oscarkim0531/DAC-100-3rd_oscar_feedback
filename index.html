@@ -430,19 +430,8 @@
                 <div class="form-section">
                   <div class="section-number">02</div>
                   <div class="section-content">
-                    <div class="form-section-heading"><div><h2>관찰과 우선순위</h2><p>추상적인 평가보다 화면에서 실제로 보이는 현상을 적어주세요.</p></div><span class="required-note">필수</span></div>
-                    <label class="field full-field"><span>잘된 점 · 유지할 강점</span><textarea id="feedback-praise" rows="3" required placeholder="예: 제목과 핵심 수치의 크기 차이가 명확해서 첫 화면의 정보 위계가 잘 잡혔어요."></textarea></label>
-                    <label class="field full-field"><span>가장 먼저 수정할 부분</span><textarea id="feedback-priority" rows="3" required placeholder="예: 본문 카드 사이의 간격이 서로 달라 흐름이 끊겨 보여요. 먼저 세로 간격을 하나의 기준으로 통일해보세요."></textarea></label>
-                  </div>
-                </div>
-
-                <div class="form-section">
-                  <div class="section-number">03</div>
-                  <div class="section-content">
-                    <div class="form-section-heading"><div><h2>이유와 다음 행동</h2><p>왜 수정해야 하는지와 실제 수정 순서를 함께 전달합니다.</p></div></div>
-                    <label class="field full-field"><span>수정이 필요한 이유</span><textarea id="feedback-reason" rows="3" required placeholder="이유를 알면 다른 작업에서도 같은 기준을 적용할 수 있습니다."></textarea></label>
-                    <label class="field full-field"><span>바로 실행할 다음 액션</span><textarea id="feedback-action" rows="3" required placeholder="1. 기준 간격을 정하고 2. 전체 카드에 적용한 뒤 3. 축소 화면에서 리듬을 다시 확인해보세요."></textarea></label>
-                    <label class="field full-field"><span>마무리 응원</span><textarea id="feedback-encouragement" rows="2" placeholder="작업 단계와 멘티의 목표에 맞는 짧은 응원을 남겨주세요."></textarea></label>
+                    <div class="form-section-heading"><div><h2>전체 피드백 작성</h2><p>네이버 카페에 남길 댓글을 자연스러운 흐름으로 한 번에 작성합니다.</p></div><span class="required-note">필수</span></div>
+                    <label class="field full-field"><span>피드백 전체 내용</span><textarea id="feedback-content" class="feedback-content-textarea" rows="12" required placeholder="인사와 페이스체크, 현재 작업에서 확인한 점, 가볍게 제안할 방향, 마무리 응원을 하나의 댓글로 작성해주세요."></textarea></label>
                   </div>
                 </div>
 
@@ -456,12 +445,7 @@
                 <section class="panel preview-card" aria-labelledby="preview-title">
                   <div class="preview-heading"><div><p class="eyebrow">COMMENT PREVIEW</p><h2 id="preview-title">댓글 미리보기</h2></div><button class="mini-button" id="copy-feedback" type="button">복사</button></div>
                   <div class="comment-preview" id="comment-preview">
-                    <p class="preview-greeting"><strong id="preview-nickname">멘티</strong>님, 오늘 작업 잘 확인했어요!</p>
-                    <section><span>잘된 점</span><p id="preview-praise">구체적으로 잘된 점을 적으면 이곳에 표시됩니다.</p></section>
-                    <section><span>우선 수정할 부분</span><p id="preview-priority">가장 효과가 큰 수정 한두 가지를 안내해주세요.</p></section>
-                    <section><span>이유</span><p id="preview-reason">왜 수정해야 하는지 설명하면 기준을 스스로 익힐 수 있어요.</p></section>
-                    <section><span>다음 액션</span><p id="preview-action">바로 실행할 수 있는 순서를 남겨주세요.</p></section>
-                    <p class="preview-encouragement" id="preview-encouragement">지금의 시도를 다음 단계까지 잘 이어가 봅시다!</p>
+                    <p class="preview-full-feedback" id="preview-feedback-content">작성한 전체 피드백이 이곳에 그대로 표시됩니다.</p>
                   </div>
                 </section>
 
