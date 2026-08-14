@@ -17,6 +17,16 @@ const PROFILE_RENAMES = {
   "mentee-roster-dadorol": "다도톨",
 };
 
+const CERTIFICATION_STATUS_META = {
+  pending: { label: "피드백 대기", className: "is-pending", order: 0, prefix: "" },
+  skipped: { label: "피드백 생략", className: "is-skipped", order: 1, prefix: "— " },
+  done: { label: "피드백 완료", className: "is-done", order: 2, prefix: "✓ " },
+};
+
+function certificationStatusMeta(status) {
+  return CERTIFICATION_STATUS_META[status] || CERTIFICATION_STATUS_META.pending;
+}
+
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
 
@@ -694,8 +704,9 @@ function renderCertifications() {
     const imageCount = certification.images?.length || 0;
     $(".cert-note-cell", row).textContent = [certification.content || certification.note || project?.title || "인증글 본문 없음", imageCount ? `이미지 ${imageCount}장` : ""].filter(Boolean).join(" · ");
     const status = $(".status-badge", row);
-    status.textContent = certification.status === "done" ? "피드백 완료" : "피드백 대기";
-    status.classList.add(certification.status === "done" ? "is-done" : "is-pending");
+    const statusMeta = certificationStatusMeta(certification.status);
+    status.textContent = statusMeta.label;
+    status.classList.add(statusMeta.className);
     const feedbackButton = $("[data-action='feedback']", row);
     feedbackButton.textContent = certification.status === "done" ? "피드백 보기" : "피드백";
     feedbackButton.dataset.action = certification.status === "done" ? "view-feedback" : "feedback";
@@ -864,12 +875,15 @@ function renderFeedbackOptions(preferredId) {
   select.replaceChildren(placeholder);
 
   [...state.certifications]
-    .sort((a, b) => (a.status === b.status ? b.date.localeCompare(a.date) : a.status === "pending" ? -1 : 1))
+    .sort((a, b) => {
+      const statusDifference = certificationStatusMeta(a.status).order - certificationStatusMeta(b.status).order;
+      return statusDifference || b.date.localeCompare(a.date);
+    })
     .forEach((certification) => {
       const mentee = getMentee(certification.menteeId);
       const option = document.createElement("option");
       option.value = certification.id;
-      option.textContent = `${certification.status === "done" ? "✓ " : ""}${mentee?.nickname || "삭제된 멘티"} · P${certification.project} ${certification.step}일차 · ${certification.title}`;
+      option.textContent = `${certificationStatusMeta(certification.status).prefix}${mentee?.nickname || "삭제된 멘티"} · P${certification.project} ${certification.step}일차 · ${certification.title}`;
       select.append(option);
     });
 
@@ -1250,6 +1264,7 @@ function editCertification(id) {
   populateCertificationMenteeSelect(certification.menteeId);
   $("#cert-step").max = certification.project === "7" ? "10" : "15";
   $("#cert-step").value = certification.step;
+  $("#cert-status").value = certification.status || "pending";
   $("#cert-title").value = certification.title;
   $("#cert-link").value = certification.link;
   $("#cert-content").value = certification.content || "";
@@ -1371,7 +1386,7 @@ async function handleCertificationSubmit(event) {
     question: $("#cert-question").value.trim(),
     mentorDirection: $("#cert-mentor-direction").value.trim(),
     note: $("#cert-note").value.trim(),
-    status: existing?.status || "pending",
+    status: $("#cert-status").value,
     images: existing?.images || [],
     removeImageIds: removedCertificationImageIds,
     createdAt: existing?.createdAt || new Date().toISOString(),

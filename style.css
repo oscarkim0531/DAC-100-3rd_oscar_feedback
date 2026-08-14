@@ -12,6 +12,7 @@
   --green: #607b6f;
   --pastel-peach: #f1ded6;
   --pastel-mint: #dfece6;
+  --pastel-yellow: #f4e9bd;
   --pastel-lilac: #e7e2ec;
   --sidebar-width: 254px;
   --radius: 18px;
@@ -1247,6 +1248,11 @@ main {
 .status-badge.is-done {
   background: var(--pastel-mint);
   color: #496458;
+}
+
+.status-badge.is-skipped {
+  background: var(--pastel-yellow);
+  color: #6d5b24;
 }
 
 .cert-title-cell,
