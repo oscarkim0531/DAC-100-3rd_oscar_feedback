@@ -59,20 +59,24 @@
             <span>인증글 관리</span>
             <span class="nav-count" id="nav-pending-count">0</span>
           </a>
-          <a class="nav-item" href="#my-certifications" data-view-link="my-certifications">
+          <a class="nav-item" href="#step-status" data-view-link="step-status">
             <span class="nav-symbol" aria-hidden="true">03</span>
+            <span>스텝 인증 현황</span>
+          </a>
+          <a class="nav-item" href="#my-certifications" data-view-link="my-certifications">
+            <span class="nav-symbol" aria-hidden="true">04</span>
             <span>내 인증글</span>
           </a>
           <a class="nav-item" href="#mentees" data-view-link="mentees">
-            <span class="nav-symbol" aria-hidden="true">04</span>
+            <span class="nav-symbol" aria-hidden="true">05</span>
             <span>멘티 프로필</span>
           </a>
           <a class="nav-item" href="#feedback" data-view-link="feedback">
-            <span class="nav-symbol" aria-hidden="true">05</span>
+            <span class="nav-symbol" aria-hidden="true">06</span>
             <span>피드백 작성실</span>
           </a>
           <a class="nav-item" href="#schedule" data-view-link="schedule">
-            <span class="nav-symbol" aria-hidden="true">06</span>
+            <span class="nav-symbol" aria-hidden="true">07</span>
             <span>100일 일정표</span>
           </a>
         </nav>
@@ -280,6 +284,38 @@
                 </table>
               </div>
             </div>
+          </section>
+
+          <section class="view" id="step-status" data-view="step-status" aria-labelledby="step-status-title" hidden>
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">STEP CERTIFICATION BOARD</p>
+                <h1 id="step-status-title">스텝 인증 현황</h1>
+                <p>프로젝트별 담당 멘티의 스텝 인증 여부와 인증 날짜를 한눈에 확인합니다.</p>
+              </div>
+            </div>
+
+            <section class="step-status-control panel" aria-label="인증 현황 프로젝트 선택">
+              <label class="field"><span>프로젝트</span><select id="step-status-project"><option value="1">P1 · 콘텐츠 카드뉴스</option><option value="2">P2 · 프로모션 포스터</option><option value="3">P3 · 브랜드 로고</option><option value="4">P4 · 아트 포스터</option><option value="5">P5 · 브로셔 &amp; 배너</option><option value="6">P6 · 제품 패키지</option><option value="7">P7 · 포트폴리오</option></select></label>
+              <div class="step-status-project-copy"><span id="step-status-project-label">PROJECT 01</span><strong id="step-status-project-name">콘텐츠 카드뉴스</strong><small id="step-status-project-client">리셋정형외과</small></div>
+              <div class="step-status-legend" aria-label="인증 여부 안내"><span><i class="step-status-legend-dot is-certified"></i>인증 완료</span><span><i class="step-status-legend-dot"></i>미인증</span></div>
+            </section>
+
+            <div class="step-status-summary" aria-label="인증 현황 요약">
+              <article class="panel"><span>담당 멘티</span><strong><b id="step-status-mentee-count">0</b><small>명</small></strong></article>
+              <article class="panel"><span>인증된 스텝</span><strong><b id="step-status-certified-count">0</b><small id="step-status-total-count"> / 0</small></strong></article>
+              <article class="panel"><span>전체 인증률</span><strong><b id="step-status-rate">0</b><small>%</small></strong><div class="step-status-progress"><span id="step-status-progress-bar"></span></div></article>
+            </div>
+
+            <section class="step-status-table-panel panel" aria-labelledby="step-status-table-title">
+              <div class="step-status-table-heading"><div><p class="eyebrow">MENTEE × STEP</p><h2 id="step-status-table-title">멘티별 인증표</h2></div><p>인증 완료 칸에는 카페 인증글의 등록 날짜가 표시됩니다.</p></div>
+              <div class="step-status-table-wrap">
+                <table class="step-status-table">
+                  <thead id="step-status-table-head"></thead>
+                  <tbody id="step-status-table-body"></tbody>
+                </table>
+              </div>
+            </section>
           </section>
 
           <section class="view" id="my-certifications" data-view="my-certifications" aria-labelledby="my-certifications-title" hidden>

@@ -542,6 +542,7 @@ function renderAll() {
   renderAssignments();
   populateCertificationMenteeSelect();
   renderCertifications();
+  renderStepStatus();
   renderMyCertifications();
   renderFeedbackOptions();
   renderDashboard();
@@ -711,6 +712,120 @@ function renderCertifications() {
     feedbackButton.textContent = certification.status === "done" ? "피드백 보기" : "피드백";
     feedbackButton.dataset.action = certification.status === "done" ? "view-feedback" : "feedback";
     tbody.append(row);
+  });
+}
+
+function shortCertificationDate(dateValue) {
+  const [, month = "", day = ""] = String(dateValue || "").split("-");
+  return month && day ? `${month}.${day}` : "—";
+}
+
+function renderStepStatus() {
+  const projectNumber = $("#step-status-project").value;
+  const project = projectData.get(projectNumber) || projectData.get("1");
+  const assignedMentees = (state.assignments[projectNumber] || []).map(getMentee).filter(Boolean);
+  const stepCount = project.steps.length;
+  const assignedIds = new Set(assignedMentees.map((mentee) => mentee.id));
+  const certificationMap = new Map();
+
+  state.certifications
+    .filter((certification) => certification.project === projectNumber && assignedIds.has(certification.menteeId))
+    .forEach((certification) => {
+      const key = `${certification.menteeId}:${certification.step}`;
+      const previous = certificationMap.get(key);
+      if (!previous || certification.date > previous.date || (certification.date === previous.date && certification.updatedAt > previous.updatedAt)) {
+        certificationMap.set(key, certification);
+      }
+    });
+
+  const totalPossible = assignedMentees.length * stepCount;
+  const certifiedCount = certificationMap.size;
+  const rate = totalPossible ? Math.round((certifiedCount / totalPossible) * 100) : 0;
+  $("#step-status-project-label").textContent = `PROJECT ${project.number.padStart(2, "0")}`;
+  $("#step-status-project-name").textContent = project.title;
+  $("#step-status-project-client").textContent = project.client;
+  $("#step-status-mentee-count").textContent = assignedMentees.length;
+  $("#step-status-certified-count").textContent = certifiedCount;
+  $("#step-status-total-count").textContent = ` / ${totalPossible}`;
+  $("#step-status-rate").textContent = rate;
+  $("#step-status-progress-bar").style.width = `${rate}%`;
+
+  const head = $("#step-status-table-head");
+  const headerRow = document.createElement("tr");
+  const menteeHeading = document.createElement("th");
+  menteeHeading.className = "step-status-mentee-heading";
+  menteeHeading.textContent = "멘티";
+  headerRow.append(menteeHeading);
+  project.steps.forEach((step) => {
+    const heading = document.createElement("th");
+    heading.textContent = `STEP ${String(step.step).padStart(2, "0")}`;
+    heading.title = step.title;
+    headerRow.append(heading);
+  });
+  const progressHeading = document.createElement("th");
+  progressHeading.textContent = "진행";
+  headerRow.append(progressHeading);
+  head.replaceChildren(headerRow);
+
+  const body = $("#step-status-table-body");
+  body.replaceChildren();
+  if (assignedMentees.length === 0) {
+    const row = document.createElement("tr");
+    row.className = "empty-table-row";
+    const cell = document.createElement("td");
+    cell.colSpan = stepCount + 2;
+    cell.textContent = `프로젝트 ${projectNumber} 담당 멘티가 아직 배정되지 않았습니다.`;
+    row.append(cell);
+    body.append(row);
+    return;
+  }
+
+  assignedMentees.forEach((mentee) => {
+    const row = document.createElement("tr");
+    const menteeCell = document.createElement("th");
+    menteeCell.className = "step-status-mentee-cell";
+    const avatar = document.createElement("span");
+    avatar.textContent = initials(mentee.nickname);
+    const nickname = document.createElement("strong");
+    nickname.textContent = mentee.nickname;
+    menteeCell.append(avatar, nickname);
+    row.append(menteeCell);
+
+    let menteeCertifiedCount = 0;
+    project.steps.forEach((step) => {
+      const certification = certificationMap.get(`${mentee.id}:${step.step}`);
+      const cell = document.createElement("td");
+      cell.className = "step-status-cert-cell";
+      if (certification) {
+        menteeCertifiedCount += 1;
+        cell.classList.add("is-certified");
+        const mark = document.createElement("span");
+        mark.className = "step-status-cert-mark";
+        mark.textContent = "✓";
+        const date = document.createElement("small");
+        date.textContent = shortCertificationDate(certification.date);
+        cell.title = `${certification.date} · ${certification.title}`;
+        cell.append(mark, date);
+      } else {
+        const missing = document.createElement("span");
+        missing.className = "step-status-missing";
+        missing.textContent = "미인증";
+        cell.append(missing);
+      }
+      row.append(cell);
+    });
+
+    const progressCell = document.createElement("td");
+    progressCell.className = "step-status-row-progress";
+    const progressText = document.createElement("strong");
+    progressText.textContent = `${menteeCertifiedCount}/${stepCount}`;
+    const progressTrack = document.createElement("span");
+    const progressBar = document.createElement("i");
+    progressBar.style.width = `${Math.round((menteeCertifiedCount / stepCount) * 100)}%`;
+    progressTrack.append(progressBar);
+    progressCell.append(progressText, progressTrack);
+    row.append(progressCell);
+    body.append(row);
   });
 }
 
@@ -1559,6 +1674,7 @@ function bindEvents() {
   $("#cert-search").addEventListener("input", renderCertifications);
   $("#cert-project-filter").addEventListener("change", renderCertifications);
   $("#cert-status-filter").addEventListener("change", renderCertifications);
+  $("#step-status-project").addEventListener("change", renderStepStatus);
   $("#pace-project-filter").addEventListener("change", renderPaceBoard);
   $("#assignment-project-select").addEventListener("change", renderAssignments);
   $("#assignment-mentee-list").addEventListener("change", updateAssignmentSelectionCount);
