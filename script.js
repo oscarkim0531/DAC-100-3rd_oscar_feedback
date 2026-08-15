@@ -729,11 +729,15 @@ function renderStepStatus() {
   const certificationMap = new Map();
 
   state.certifications
-    .filter((certification) => certification.project === projectNumber && assignedIds.has(certification.menteeId))
+    .filter((certification) => String(certification.project) === projectNumber && assignedIds.has(certification.menteeId))
     .forEach((certification) => {
-      const key = `${certification.menteeId}:${certification.step}`;
+      const stepNumber = Number(certification.step);
+      if (!Number.isInteger(stepNumber) || stepNumber < 1 || stepNumber > stepCount) return;
+      const key = `${certification.menteeId}:${stepNumber}`;
       const previous = certificationMap.get(key);
-      if (!previous || certification.date > previous.date || (certification.date === previous.date && certification.updatedAt > previous.updatedAt)) {
+      const isNewer = String(certification.date || "") > String(previous?.date || "")
+        || (certification.date === previous?.date && String(certification.updatedAt || "") > String(previous?.updatedAt || ""));
+      if (!previous || isNewer) {
         certificationMap.set(key, certification);
       }
     });
@@ -758,7 +762,7 @@ function renderStepStatus() {
   headerRow.append(menteeHeading);
   project.steps.forEach((step) => {
     const heading = document.createElement("th");
-    heading.textContent = `STEP ${String(step.step).padStart(2, "0")}`;
+    heading.textContent = `STEP ${String(step.number).padStart(2, "0")}`;
     heading.title = step.title;
     headerRow.append(heading);
   });
@@ -793,7 +797,7 @@ function renderStepStatus() {
 
     let menteeCertifiedCount = 0;
     project.steps.forEach((step) => {
-      const certification = certificationMap.get(`${mentee.id}:${step.step}`);
+      const certification = certificationMap.get(`${mentee.id}:${step.number}`);
       const cell = document.createElement("td");
       cell.className = "step-status-cert-cell";
       if (certification) {
