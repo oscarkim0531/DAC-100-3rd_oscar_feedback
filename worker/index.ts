@@ -118,6 +118,7 @@ interface MyCertificationRow {
 }
 
 let schemaReady: Promise<void> | null = null;
+const D1_BIND_CHUNK_SIZE = 90;
 
 function json(data: unknown, init: ResponseInit = {}) {
   const headers = new Headers(init.headers);
@@ -247,10 +248,17 @@ async function listCertifications(request: Request, env: Env) {
   const ids = rows.map((row) => row.id);
   let images: ImageRow[] = [];
   let feedbacks: FeedbackRow[] = [];
-  if (ids.length) {
-    const placeholders = ids.map(() => "?").join(",");
-    images = (await env.DB.prepare(`SELECT * FROM certification_images WHERE certification_id IN (${placeholders}) ORDER BY certification_id, sort_order`).bind(...ids).all<ImageRow>()).results || [];
-    feedbacks = (await env.DB.prepare(`SELECT * FROM feedbacks WHERE certification_id IN (${placeholders})`).bind(...ids).all<FeedbackRow>()).results || [];
+  for (let start = 0; start < ids.length; start += D1_BIND_CHUNK_SIZE) {
+    const chunk = ids.slice(start, start + D1_BIND_CHUNK_SIZE);
+    const placeholders = chunk.map(() => "?").join(",");
+    const chunkImages = (await env.DB.prepare(
+      `SELECT * FROM certification_images WHERE certification_id IN (${placeholders}) ORDER BY certification_id, sort_order`,
+    ).bind(...chunk).all<ImageRow>()).results || [];
+    const chunkFeedbacks = (await env.DB.prepare(
+      `SELECT * FROM feedbacks WHERE certification_id IN (${placeholders})`,
+    ).bind(...chunk).all<FeedbackRow>()).results || [];
+    images.push(...chunkImages);
+    feedbacks.push(...chunkFeedbacks);
   }
   const origin = url.origin;
   const records = rows.map((row) => certificationDto(
@@ -348,11 +356,13 @@ async function listMyCertifications(request: Request, env: Env) {
   ).bind(...(project ? [project] : [])).all<MyCertificationRow>()).results || [];
   const ids = rows.map((row) => row.id);
   let images: ImageRow[] = [];
-  if (ids.length) {
-    const placeholders = ids.map(() => "?").join(",");
-    images = (await env.DB.prepare(
+  for (let start = 0; start < ids.length; start += D1_BIND_CHUNK_SIZE) {
+    const chunk = ids.slice(start, start + D1_BIND_CHUNK_SIZE);
+    const placeholders = chunk.map(() => "?").join(",");
+    const chunkImages = (await env.DB.prepare(
       `SELECT * FROM my_certification_images WHERE certification_id IN (${placeholders}) ORDER BY certification_id, sort_order`,
-    ).bind(...ids).all<ImageRow>()).results || [];
+    ).bind(...chunk).all<ImageRow>()).results || [];
+    images.push(...chunkImages);
   }
   const records = rows.map((row) => myCertificationDto(
     row,
