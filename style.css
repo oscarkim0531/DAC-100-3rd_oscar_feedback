@@ -1424,25 +1424,14 @@ main {
   background: #f1f7f4;
 }
 
-.step-status-cert-mark {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  margin: 0 auto;
-  border-radius: 50%;
-  background: var(--pastel-mint);
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 900;
-}
-
-.step-status-cert-cell small {
+.step-status-cert-date {
   display: block;
-  margin-top: 5px;
   color: #5d746a;
-  font-size: 8px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 850;
+  font-style: normal;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .step-status-missing {

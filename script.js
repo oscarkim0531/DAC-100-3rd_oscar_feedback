@@ -803,13 +803,12 @@ function renderStepStatus() {
       if (certification) {
         menteeCertifiedCount += 1;
         cell.classList.add("is-certified");
-        const mark = document.createElement("span");
-        mark.className = "step-status-cert-mark";
-        mark.textContent = "✓";
-        const date = document.createElement("small");
+        const date = document.createElement("time");
+        date.className = "step-status-cert-date";
+        date.dateTime = certification.date || "";
         date.textContent = shortCertificationDate(certification.date);
         cell.title = `${certification.date} · ${certification.title}`;
-        cell.append(mark, date);
+        cell.append(date);
       } else {
         const missing = document.createElement("span");
         missing.className = "step-status-missing";
