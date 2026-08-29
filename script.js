@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = "dac100-oscar-mentor-desk-v1";
 const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
-const PARTICIPANT_PROFILE_VERSION = 21;
+const PARTICIPANT_PROFILE_VERSION = 22;
 const PROFILE_RENAMES = {
   "mentee-nickname-pending-01": "찌니",
   "mentee-godori": "고도리",
@@ -723,7 +723,10 @@ function shortCertificationDate(dateValue) {
 function renderStepStatus() {
   const projectNumber = $("#step-status-project").value;
   const project = projectData.get(projectNumber) || projectData.get("1");
-  const assignedMentees = (state.assignments[projectNumber] || []).map(getMentee).filter(Boolean);
+  const assignedMentees = (state.assignments[projectNumber] || [])
+    .map(getMentee)
+    .filter(Boolean)
+    .sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
   const stepCount = project.steps.length;
   const assignedIds = new Set(assignedMentees.map((mentee) => mentee.id));
   const certificationMap = new Map();
