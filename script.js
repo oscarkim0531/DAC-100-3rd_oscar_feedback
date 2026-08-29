@@ -409,6 +409,24 @@ function projectProgressForDate(dateValue) {
   return Math.max(0, Math.min(100, completed));
 }
 
+function operationalProjectNumber(dateValue = localISO()) {
+  const projects = [...projectData.values()];
+  return projects.find((project) => isBetween(dateValue, project.start, project.end))?.number
+    || projects.find((project) => project.start > dateValue)?.number
+    || projects.at(-1)?.number
+    || "1";
+}
+
+function setOperationalProjectDefaults(dateValue = localISO()) {
+  const projectNumber = operationalProjectNumber(dateValue);
+  ["pace-project-filter", "step-status-project"].forEach((id) => {
+    const select = $(`#${id}`);
+    if (select && [...select.options].some((option) => option.value === projectNumber)) {
+      select.value = projectNumber;
+    }
+  });
+}
+
 function getTimelineStatus(dateValue) {
   const programStart = appShell.dataset.programStart;
   const challengeStart = appShell.dataset.challengeStart;
@@ -1026,9 +1044,7 @@ function renderDashboard() {
   $("#nav-pending-count").textContent = pending.length;
   $("#pending-metric-note").textContent = pending.length ? "오래된 인증글부터 확인해보세요" : "새 인증글을 기다리고 있어요";
 
-  const activeProject = [...projectData.values()].find((project) => isBetween(today, project.start, project.end))?.number
-    || [...projectData.values()].find((project) => project.start > today)?.number
-    || "7";
+  const activeProject = operationalProjectNumber(today);
   const assignedMentees = getAssignedMentees(activeProject);
   const activeProjectData = projectData.get(activeProject);
   $("#metric-mentee-count").textContent = assignedMentees.length;
@@ -1819,6 +1835,7 @@ function bindEvents() {
 
 function initialize() {
   updateTodayStatus();
+  setOperationalProjectDefaults();
   bindEvents();
   renderAll();
   updateFeedbackPreview();
