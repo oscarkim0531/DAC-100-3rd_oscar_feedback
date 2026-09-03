@@ -281,6 +281,16 @@ async function readPayload(request: Request) {
   return { payload: await request.json() as Record<string, unknown>, files: [] as File[] };
 }
 
+function validateImageFiles(files: File[]) {
+  if (files.length > 8) return "이미지는 최대 8장까지 등록할 수 있습니다.";
+  const errors = files.flatMap((file) => {
+    if (!file.type.startsWith("image/")) return [`${file.name}: 이미지 파일만 등록할 수 있습니다.`];
+    if (file.size > 10 * 1024 * 1024) return [`${file.name} (${(file.size / (1024 * 1024)).toFixed(2)}MB): 장당 10MB 제한을 초과했습니다. 이미지 크기나 내보내기 품질을 조정한 파일로 교체해주세요.`];
+    return [];
+  });
+  return errors.join("\n");
+}
+
 async function saveCertification(request: Request, env: Env) {
   await ensureSchema(env);
   const { payload, files } = await readPayload(request);
@@ -296,9 +306,8 @@ async function saveCertification(request: Request, env: Env) {
   if (!date || !title || !menteeId || !nickname || !project) {
     return json({ error: "멘티, 날짜, 프로젝트, 제목은 필수입니다." }, { status: 400 });
   }
-  if (files.length > 8 || files.some((file) => file.size > 10 * 1024 * 1024 || !file.type.startsWith("image/"))) {
-    return json({ error: "이미지는 최대 8장, 장당 10MB 이하의 이미지 파일만 등록할 수 있습니다." }, { status: 400 });
-  }
+  const imageError = validateImageFiles(files);
+  if (imageError) return json({ error: imageError }, { status: 400 });
   const now = new Date().toISOString();
   const existing = await env.DB.prepare("SELECT created_at FROM certifications WHERE id = ?").bind(id).first<{ created_at: string }>();
   await env.DB.prepare(`INSERT INTO certifications (
@@ -383,9 +392,8 @@ async function saveMyCertification(request: Request, env: Env) {
   const step = Math.max(1, Math.min(maxStep, Number(payload.step) || 1));
   const title = cleanString(payload.title, 300);
   if (!date || !project || !title) return json({ error: "날짜, 프로젝트, 제목은 필수입니다." }, { status: 400 });
-  if (files.length > 8 || files.some((file) => file.size > 10 * 1024 * 1024 || !file.type.startsWith("image/"))) {
-    return json({ error: "이미지는 최대 8장, 장당 10MB 이하의 이미지 파일만 등록할 수 있습니다." }, { status: 400 });
-  }
+  const imageError = validateImageFiles(files);
+  if (imageError) return json({ error: imageError }, { status: 400 });
   const sameStep = await env.DB.prepare("SELECT id FROM my_certifications WHERE project = ? AND step = ? AND id != ?")
     .bind(project, step, id).first<{ id: string }>();
   if (sameStep) return json({ error: "이 프로젝트 스텝에는 이미 내 인증글이 있습니다. 기존 기록을 수정해주세요." }, { status: 409 });

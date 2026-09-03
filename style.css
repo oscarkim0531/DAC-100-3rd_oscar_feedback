@@ -2529,6 +2529,36 @@ main {
   padding: 24px 25px;
 }
 
+.dialog-notice {
+  margin: 0 25px 18px;
+  padding: 14px 16px;
+  border: 1px solid #dfc990;
+  border-radius: 10px;
+  background: #fff6df;
+  color: #59471f;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.image-file-label {
+  display: block;
+  position: absolute;
+  inset: auto 0 0;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #333;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.cert-image-preview.is-invalid {
+  outline: 2px solid #b17134;
+  background: #fff6df;
+}
+
 .feedback-view-dialog {
   width: min(680px, calc(100vw - 32px));
 }

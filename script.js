@@ -347,9 +347,50 @@ function initials(nickname = "?") {
 
 function showToast(message) {
   clearTimeout(toastTimer);
+  const dialog = $("dialog[open]");
+  const notice = dialog && $(".dialog-notice", dialog);
+  if (notice) {
+    toast.classList.remove("is-visible");
+    notice.textContent = message;
+    notice.hidden = false;
+    notice.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  // Native modal dialogs occupy the top layer, above any ordinary z-index.
+  (dialog || document.body).append(toast);
   toast.textContent = message;
   toast.classList.add("is-visible");
   toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 2300);
+}
+
+function clearDialogNotice(dialog) {
+  const notice = $(".dialog-notice", dialog);
+  if (notice) {
+    notice.textContent = "";
+    notice.hidden = true;
+  }
+}
+
+function imageFileLabel(file) {
+  return `${file.name} · ${(file.size / (1024 * 1024)).toFixed(2)}MB`;
+}
+
+function imageValidationMessage(files, retainedCount = 0) {
+  const errors = [];
+  if (files.length + retainedCount > 8) errors.push("저장된 이미지를 포함해 최대 8장까지 등록할 수 있습니다.");
+  for (const file of files) {
+    if (!file.type.startsWith("image/")) errors.push(`${file.name}: 이미지 파일을 선택해주세요.`);
+    else if (file.size > 10 * 1024 * 1024) errors.push(`${imageFileLabel(file)}: 장당 10MB 제한을 초과했습니다. 이미지 크기나 내보내기 품질을 조정한 파일로 교체해주세요.`);
+  }
+  return errors.join("\n");
+}
+
+function appendImageFileLabel(item, file) {
+  const caption = document.createElement("span");
+  caption.className = "image-file-label";
+  caption.textContent = imageFileLabel(file);
+  item.classList.toggle("is-invalid", Boolean(imageValidationMessage([file])));
+  item.append(caption);
 }
 
 function getMentee(id) {
@@ -547,11 +588,13 @@ function openDialog(id, options = {}) {
     if (id === "mentee-dialog") $("#mentee-id").value = "";
   }
 
+  clearDialogNotice(dialog);
   dialog.showModal();
   setTimeout(() => $("input:not([type='hidden']), select, textarea", dialog)?.focus(), 30);
 }
 
 function closeDialog(dialog) {
+  if (dialog?.contains(toast)) document.body.append(toast);
   dialog?.close();
 }
 
@@ -950,6 +993,7 @@ function renderMyCertificationImagePreviews() {
       renderMyCertificationImagePreviews();
     });
     item.append(image, remove);
+    appendImageFileLabel(item, file);
     container.append(item);
   });
 }
@@ -982,8 +1026,10 @@ function addMyCertificationFiles(files) {
   const retainedCount = (existing?.images || []).filter((image) => !removedMyCertificationImageIds.includes(image.id)).length;
   const available = Math.max(0, 8 - retainedCount - selectedMyCertificationFiles.length);
   selectedMyCertificationFiles.push(...incoming.slice(0, available));
-  if (incoming.length > available) showToast("내 인증글당 이미지는 최대 8장까지 등록할 수 있습니다.");
   renderMyCertificationImagePreviews();
+  clearDialogNotice($("#my-certification-dialog"));
+  const message = imageValidationMessage([...files], retainedCount + selectedMyCertificationFiles.length - Math.min(incoming.length, available));
+  if (message) showToast(message);
 }
 
 function openMyCertificationDialog(projectNumber, stepNumber) {
@@ -1356,6 +1402,7 @@ function renderCertificationImagePreviews() {
       renderCertificationImagePreviews();
     });
     item.append(image, remove);
+    appendImageFileLabel(item, file);
     container.append(item);
   });
 }
@@ -1388,8 +1435,10 @@ function addCertificationFiles(files) {
   const retainedCount = (existing?.images || []).filter((image) => !removedCertificationImageIds.includes(image.id)).length;
   const available = Math.max(0, 8 - retainedCount - selectedCertificationFiles.length);
   selectedCertificationFiles.push(...incoming.slice(0, available));
-  if (incoming.length > available) showToast("인증글당 이미지는 최대 8장까지 등록할 수 있습니다.");
   renderCertificationImagePreviews();
+  clearDialogNotice($("#certification-dialog"));
+  const message = imageValidationMessage([...files], retainedCount + selectedCertificationFiles.length - Math.min(incoming.length, available));
+  if (message) showToast(message);
 }
 
 function editCertification(id) {
@@ -1531,6 +1580,15 @@ async function handleCertificationSubmit(event) {
   };
   if (!record.menteeId || !record.date || !record.title) return;
 
+  clearDialogNotice($("#certification-dialog"));
+  const retainedCount = record.images.filter((image) => !removedCertificationImageIds.includes(image.id)).length;
+  const imageError = imageValidationMessage(selectedCertificationFiles, retainedCount);
+  if (imageError) { showToast(imageError); return; }
+  if (!remoteStorageReady && selectedCertificationFiles.length) {
+    showToast("이미지를 저장하려면 서버 연결이 필요합니다. 입력 내용과 첨부파일은 이 창에 유지됩니다. 창을 닫거나 새로고침하지 말고 연결 상태를 확인해주세요.");
+    return;
+  }
+
   submitButton.disabled = true;
   submitButton.textContent = "저장 중…";
   try {
@@ -1546,8 +1604,9 @@ async function handleCertificationSubmit(event) {
     }
     selectedCertificationFiles = [];
     removedCertificationImageIds = [];
-    saveState(remoteStorageReady ? (existing ? "인증글을 서버에서 수정했습니다." : "인증글을 서버에 저장했습니다.") : "인증글을 기기에 임시 저장했습니다.");
+    saveState();
     closeDialog($("#certification-dialog"));
+    showToast(remoteStorageReady ? (existing ? "인증글을 서버에서 수정했습니다." : "인증글을 서버에 저장했습니다.") : "인증글을 기기에 임시 저장했습니다.");
     renderAll();
   } catch (error) {
     showToast(error.message);
@@ -1578,6 +1637,14 @@ async function handleMyCertificationSubmit(event) {
     updatedAt: new Date().toISOString(),
   };
   if (!record.date || !record.title) return;
+  clearDialogNotice($("#my-certification-dialog"));
+  const retainedCount = record.images.filter((image) => !removedMyCertificationImageIds.includes(image.id)).length;
+  const imageError = imageValidationMessage(selectedMyCertificationFiles, retainedCount);
+  if (imageError) { showToast(imageError); return; }
+  if (!remoteStorageReady && selectedMyCertificationFiles.length) {
+    showToast("이미지를 저장하려면 서버 연결이 필요합니다. 입력 내용과 첨부파일은 이 창에 유지됩니다. 창을 닫거나 새로고침하지 말고 연결 상태를 확인해주세요.");
+    return;
+  }
   const duplicate = state.myCertifications.find((item) => item.project === record.project && item.step === record.step && item.id !== record.id);
   if (duplicate) {
     showToast("이 프로젝트·스텝에는 이미 인증글이 있습니다. 기존 기록을 수정해주세요.");
@@ -1598,8 +1665,9 @@ async function handleMyCertificationSubmit(event) {
     selectedMyProject = record.project;
     selectedMyCertificationFiles = [];
     removedMyCertificationImageIds = [];
-    saveState(remoteStorageReady ? "내 인증글을 서버에 저장했습니다." : "내 인증글을 기기에 임시 저장했습니다.");
+    saveState();
     closeDialog($("#my-certification-dialog"));
+    showToast(remoteStorageReady ? "내 인증글을 서버에 저장했습니다." : "내 인증글을 기기에 임시 저장했습니다.");
     renderAll();
   } catch (error) {
     showToast(error.message);
