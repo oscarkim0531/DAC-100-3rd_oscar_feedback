@@ -577,8 +577,9 @@ function openDialog(id, options = {}) {
     if (id === "certification-dialog") {
       $("#certification-id").value = "";
       $("#cert-date").value = localISO();
+      $("#cert-project").value = operationalProjectNumber($("#cert-date").value);
       $("#cert-step").value = "1";
-      $("#cert-step").max = "15";
+      $("#cert-step").max = $("#cert-project").value === "7" ? "10" : "15";
       selectedCertificationFiles = [];
       removedCertificationImageIds = [];
       renderCertificationImagePreviews();
