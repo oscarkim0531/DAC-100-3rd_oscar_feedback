@@ -73,3 +73,9 @@ test('each new dialog recalculates the default instead of retaining a manual sel
   context.openDialog('certification-dialog');
   assert.equal(field('#cert-project').value, '2');
 });
+
+test('project 3 assignment seed keeps the confirmed Korean alphabetical order', () => {
+  const project3 = html.match(/<div data-project="3">([\s\S]*?)<\/div>/)?.[1] || '';
+  const nicknames = [...project3.matchAll(/<span[^>]*>([^<]+)<\/span>/g)].map(([, nickname]) => nickname.trim());
+  assert.deepEqual(nicknames, ['권과장', '늘이', '도톨', '떠기', '썽', '아니주', '이나리', '최자인', '판다', '피넛']);
+});

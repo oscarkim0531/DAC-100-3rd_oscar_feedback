@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = "dac100-oscar-mentor-desk-v1";
 const DRAFT_KEY = "dac100-oscar-feedback-drafts-v1";
-const PARTICIPANT_PROFILE_VERSION = 22;
+const PARTICIPANT_PROFILE_VERSION = 23;
 const PROFILE_RENAMES = {
   "mentee-nickname-pending-01": "찌니",
   "mentee-godori": "고도리",
@@ -14,7 +14,8 @@ const PROFILE_RENAMES = {
   "mentee-roster-ddongmongdieonni": "똥궁디언니",
   "mentee-roster-longdi": "뭉디",
   "mentee-roster-keurorong": "크르릉",
-  "mentee-roster-dadorol": "다도톨",
+  "mentee-roster-dadorol": "도톨",
+  "mentee-roster-kwonssine": "권과장",
 };
 
 const CERTIFICATION_STATUS_META = {
